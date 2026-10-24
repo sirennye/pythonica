@@ -66,6 +66,32 @@ var PIXEL_ASSETS = (function () {
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" shape-rendering="crispEdges" style="vertical-align:middle;">' + p + '</svg>';
   }
 
+  // Mixes a #RRGGBB colour towards another (t from 0 to 1), used for shading and highlights.
+  function mix(hex, to, t) {
+    var a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
+    var r = Math.round(((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t));
+    var g = Math.round(((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t));
+    var bl = Math.round((a & 255) + (((b & 255) - (a & 255)) * t));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
+  }
+
+  // 20x20 pixel buffer: layers are painted cell by cell, then merged into horizontal runs of <rect>.
+  function makeGrid() {
+    var cells = [];
+    return {
+      cells: cells,
+      fill: function (x, y, w, h, color) {
+        for (var yy = y; yy < y + (h || 1); yy++) {
+          for (var xx = x; xx < x + (w || 1); xx++) {
+            if (xx >= 0 && xx < 20 && yy >= 0 && yy < 20) cells[yy * 20 + xx] = color;
+          }
+        }
+      }
+    };
+  }
+
+  var OUTLINE = '#1C1626';
+
   // Pixel Avatar Generator (20x20 Grid)
   function renderPixelAvatar(cfg, size) {
     size = size || 64;
@@ -74,151 +100,324 @@ var PIXEL_ASSETS = (function () {
     var hat = cfg.hat || 'headphones';
     var aura = cfg.aura || 'none';
     var col = cfg.color || '#4F46E5';
+    var colLight = mix(col, '#FFFFFF', 0.35);
+    var colDark = mix(col, '#000000', 0.35);
 
-    var p = '';
+    var under = makeGrid(); // aura, behind the outline
+    var g = makeGrid();     // character and hat, wrapped by the outline
+    var over = makeGrid();  // fine details drawn on top of the outline
+    var u = under.fill, f = g.fill, o = over.fill;
 
     // --- AURA LAYER ---
     if (aura === 'flame') {
-      p += rect(2, 8, 2, 6, '#F97316');
-      p += rect(16, 8, 2, 6, '#F97316');
-      p += rect(3, 6, 2, 4, '#EF4444');
-      p += rect(15, 6, 2, 4, '#EF4444');
-      p += rect(4, 4, 1, 3, '#FBBF24');
-      p += rect(15, 4, 1, 3, '#FBBF24');
+      u(2, 8, 2, 6, '#F97316');
+      u(16, 8, 2, 6, '#F97316');
+      u(3, 6, 2, 4, '#EF4444');
+      u(15, 6, 2, 4, '#EF4444');
+      u(4, 4, 1, 3, '#FBBF24');
+      u(15, 4, 1, 3, '#FBBF24');
     } else if (aura === 'sparkles') {
-      p += rect(2, 3, 2, 2, '#FBBF24');
-      p += rect(3, 2, 1, 4, '#FEF08A');
-      p += rect(16, 4, 2, 2, '#FBBF24');
-      p += rect(17, 3, 1, 4, '#FEF08A');
-      p += rect(2, 14, 2, 2, '#FBBF24');
-      p += rect(16, 14, 2, 2, '#FBBF24');
+      u(2, 3, 2, 2, '#FBBF24');
+      u(3, 2, 1, 4, '#FEF08A');
+      u(16, 4, 2, 2, '#FBBF24');
+      u(17, 3, 1, 4, '#FEF08A');
+      u(2, 14, 2, 2, '#FBBF24');
+      u(16, 14, 2, 2, '#FBBF24');
     } else if (aura === 'matrix') {
-      p += rect(2, 2, 1, 2, '#22C55E');
-      p += rect(2, 6, 1, 1, '#15803D');
-      p += rect(17, 2, 1, 1, '#15803D');
-      p += rect(17, 5, 1, 2, '#22C55E');
-      p += rect(17, 9, 1, 1, '#86EFAC');
+      u(2, 2, 1, 2, '#22C55E');
+      u(2, 6, 1, 1, '#15803D');
+      u(17, 2, 1, 1, '#15803D');
+      u(17, 5, 1, 2, '#22C55E');
+      u(17, 9, 1, 1, '#86EFAC');
     } else if (aura === 'hearts') {
-      p += rect(1, 3, 3, 2, '#F43F5E');
-      p += rect(2, 5, 1, 1, '#F43F5E');
-      p += rect(16, 3, 3, 2, '#F43F5E');
-      p += rect(17, 5, 1, 1, '#F43F5E');
+      u(1, 3, 3, 2, '#F43F5E');
+      u(2, 5, 1, 1, '#F43F5E');
+      u(16, 3, 3, 2, '#F43F5E');
+      u(17, 5, 1, 1, '#F43F5E');
     }
 
     // --- BASE CHARACTER LAYER ---
     if (base === 'coder') {
-      // Skin
-      p += rect(6, 6, 8, 8, '#FCD34D'); // face
-      p += rect(5, 7, 1, 3, '#FCD34D'); // ears
-      p += rect(14, 7, 1, 3, '#FCD34D');
-      // Hair (brown)
-      p += rect(6, 4, 8, 3, '#78350F');
-      p += rect(5, 5, 2, 2, '#78350F');
-      p += rect(6, 6, 2, 2, '#78350F'); // bangs
-      // Eyes & Smile
-      p += rect(7, 8, 2, 2, '#1E293B'); // left eye
-      p += rect(11, 8, 2, 2, '#1E293B'); // right eye
-      p += rect(8, 8, 1, 1, '#FFFFFF'); // twinkle
-      p += rect(12, 8, 1, 1, '#FFFFFF');
-      p += rect(8, 11, 4, 1, '#B45309'); // smile
-      // Clothes / Hoodie
-      p += rect(5, 14, 10, 5, col);
-      p += rect(8, 14, 4, 2, '#FCD34D'); // neck
-      p += rect(9, 16, 2, 2, '#FDE047'); // python badge
+      var skin = '#FBCB9A', skinShade = '#E5A574';
+      // Head with a rounded chin and shaded right side
+      f(6, 6, 8, 7, skin);
+      f(7, 13, 6, 1, skinShade);
+      f(13, 7, 1, 6, skinShade);
+      f(5, 8, 1, 2, skin); // ears
+      f(14, 8, 1, 2, skinShade);
+      // Hair (brown) with a highlight
+      f(6, 4, 8, 2, '#78350F');
+      f(5, 5, 1, 3, '#78350F');
+      f(14, 5, 1, 3, '#5B2508');
+      f(6, 6, 3, 1, '#78350F'); // bangs
+      f(12, 6, 2, 1, '#5B2508');
+      f(7, 4, 3, 1, '#A16207');
+      // Eyes, blush & smile
+      f(7, 8, 2, 2, '#1E293B');
+      f(11, 8, 2, 2, '#1E293B');
+      f(7, 8, 1, 1, '#FFFFFF'); // twinkle
+      f(11, 8, 1, 1, '#FFFFFF');
+      f(6, 10, 1, 1, '#F59E8B');
+      f(13, 10, 1, 1, '#F59E8B');
+      f(9, 11, 2, 1, '#9A3412');
+      // Hoodie with sleeves, strings and python badge
+      f(9, 14, 2, 1, skinShade); // neck
+      f(6, 14, 3, 1, colLight); // hood collar
+      f(11, 14, 3, 1, col);
+      f(5, 15, 10, 5, col);
+      f(4, 16, 1, 4, col);
+      f(15, 16, 1, 4, colDark);
+      f(14, 15, 1, 5, colDark);
+      f(6, 17, 1, 3, colDark); // sleeve seams
+      f(13, 17, 1, 3, colDark);
+      f(8, 15, 1, 2, '#F8FAFC'); // hoodie strings
+      f(11, 15, 1, 2, '#F8FAFC');
+      f(9, 17, 2, 2, '#FDE047'); // python badge
+      f(10, 18, 1, 1, '#3B82F6');
     } else if (base === 'turtle') {
-      // Turtle Green Head
-      p += rect(6, 6, 8, 8, '#10B981');
-      p += rect(5, 13, 10, 6, '#047857'); // shell body
-      p += rect(7, 14, 6, 4, col); // shell plate
-      // Big cartoon eyes
-      p += rect(6, 8, 3, 3, '#FFFFFF');
-      p += rect(11, 8, 3, 3, '#FFFFFF');
-      p += rect(7, 9, 2, 2, '#064E3B');
-      p += rect(12, 9, 2, 2, '#064E3B');
-      p += rect(8, 12, 4, 1, '#065F46'); // smile
-      // Headband
-      p += rect(5, 7, 10, 2, col);
-      p += rect(15, 8, 2, 3, col); // bandana tail
+      var green = '#34D399', greenShade = '#059669';
+      // Turtle head
+      f(7, 5, 6, 1, green);
+      f(6, 6, 8, 7, green);
+      f(13, 6, 1, 7, greenShade);
+      f(7, 12, 6, 1, greenShade);
+      f(8, 5, 2, 1, '#6EE7B7'); // shine
+      // Ninja mask with eye holes and a fluttering tail
+      f(5, 7, 10, 3, col);
+      f(6, 10, 8, 1, colDark);
+      f(7, 8, 2, 2, '#FFFFFF');
+      f(11, 8, 2, 2, '#FFFFFF');
+      f(8, 9, 1, 1, '#064E3B');
+      f(12, 9, 1, 1, '#064E3B');
+      f(15, 8, 1, 1, col);
+      f(16, 9, 1, 1, col);
+      f(17, 9, 1, 2, colDark);
+      f(9, 11, 2, 1, '#065F46'); // smile
+      // Shell rim, plastron plates and arms
+      f(8, 13, 4, 1, greenShade); // neck
+      f(4, 14, 12, 6, '#047857');
+      f(5, 14, 10, 1, '#10B981');
+      f(6, 15, 8, 5, '#FDE68A');
+      f(6, 17, 8, 1, '#F59E0B');
+      f(9, 15, 2, 5, '#FCD34D');
+      f(6, 15, 1, 5, col); // belt strap
+      f(13, 15, 1, 5, colDark);
+      f(4, 17, 2, 3, green);
+      f(14, 17, 2, 3, greenShade);
     } else if (base === 'mage') {
-      // Wizard hood & glowing face
-      p += rect(5, 4, 10, 4, col);
-      p += rect(4, 6, 3, 8, col);
-      p += rect(13, 6, 3, 8, col);
-      p += rect(7, 7, 6, 6, '#1E1B4B'); // shadow face
-      p += rect(8, 9, 1, 2, '#38BDF8'); // cyan glowing eyes
-      p += rect(11, 9, 1, 2, '#38BDF8');
-      p += rect(5, 14, 10, 5, col); // robes
-      p += rect(9, 14, 2, 5, '#F59E0B'); // gold sash
+      // Hood framing a shadowed face
+      f(7, 2, 6, 1, col);
+      f(5, 3, 10, 3, col);
+      f(4, 6, 2, 8, col);
+      f(14, 6, 2, 8, colDark);
+      f(6, 3, 3, 1, colLight);
+      f(4, 6, 1, 6, colLight);
+      f(6, 6, 8, 7, '#1E1B4B');
+      // Glowing eyes
+      f(7, 8, 2, 1, '#38BDF8');
+      f(11, 8, 2, 1, '#38BDF8');
+      f(7, 8, 1, 1, '#E0F2FE');
+      f(11, 8, 1, 1, '#E0F2FE');
+      // Long white beard
+      f(7, 10, 6, 3, '#E2E8F0');
+      f(8, 13, 4, 2, '#E2E8F0');
+      f(9, 15, 2, 1, '#CBD5E1');
+      f(12, 10, 1, 3, '#CBD5E1');
+      // Robe with gold trim and a star
+      f(4, 14, 12, 6, col);
+      f(4, 14, 4, 1, colLight);
+      f(14, 14, 2, 6, colDark);
+      f(9, 16, 2, 4, '#F59E0B');
+      f(9, 16, 1, 4, '#FBBF24');
+      f(6, 17, 1, 1, '#FDE047');
     } else if (base === 'cyber') {
-      // Cyberpunk with visor
-      p += rect(6, 6, 8, 8, '#FCD34D'); // face
-      p += rect(5, 4, 10, 3, '#F43F5E'); // neon pink hair
-      p += rect(6, 8, 8, 3, '#06B6D4'); // neon visor
-      p += rect(7, 9, 6, 1, '#E0F2FE'); // reflection
-      p += rect(8, 12, 4, 1, '#92400E');
-      p += rect(5, 14, 10, 5, '#1E293B'); // dark jacket
-      p += rect(9, 14, 2, 5, col);
+      var skin2 = '#FBCB9A', skin2Shade = '#E5A574';
+      // Face
+      f(6, 6, 8, 7, skin2);
+      f(7, 13, 6, 1, skin2Shade);
+      f(13, 7, 1, 6, skin2Shade);
+      // Spiky neon hair with an undercut
+      f(5, 4, 10, 2, '#F43F5E');
+      f(6, 3, 1, 1, '#F43F5E');
+      f(9, 2, 2, 2, '#F43F5E');
+      f(13, 3, 1, 1, '#F43F5E');
+      f(7, 4, 2, 1, '#FDA4AF');
+      f(5, 6, 1, 2, '#9F1239');
+      f(14, 6, 1, 2, '#9F1239');
+      f(6, 6, 2, 1, '#F43F5E');
+      // Wraparound visor with reflection
+      f(5, 8, 10, 2, '#06B6D4');
+      f(5, 9, 10, 1, '#0E7490');
+      f(6, 8, 3, 1, '#E0F2FE');
+      f(9, 11, 2, 1, '#92400E');
+      f(12, 11, 1, 1, '#22D3EE'); // cheek implant
+      // Jacket with popped collar and neon zip
+      f(4, 14, 12, 6, '#1E293B');
+      f(5, 14, 2, 2, '#334155');
+      f(13, 14, 2, 2, '#334155');
+      f(8, 14, 4, 6, col);
+      f(8, 14, 1, 6, colLight);
+      f(10, 15, 1, 5, '#0F172A'); // zipper
+      f(4, 16, 1, 1, col); // shoulder neon
+      f(15, 16, 1, 1, col);
     } else if (base === 'cat') {
-      // Cat Face
-      p += rect(6, 6, 8, 8, col);
-      p += rect(5, 4, 3, 3, col); // left ear
-      p += rect(12, 4, 3, 3, col); // right ear
-      p += rect(6, 5, 1, 1, '#FDA4AF'); // pink inner
-      p += rect(13, 5, 1, 1, '#FDA4AF');
-      // Cat eyes & snout
-      p += rect(7, 8, 2, 2, '#0F172A');
-      p += rect(11, 8, 2, 2, '#0F172A');
-      p += rect(9, 10, 2, 1, '#FB7185'); // nose
-      p += rect(4, 9, 2, 1, '#FFFFFF'); // whiskers
-      p += rect(14, 9, 2, 1, '#FFFFFF');
-      p += rect(5, 14, 10, 5, '#E2E8F0'); // belly
+      // Pointy ears
+      f(5, 3, 1, 1, col);
+      f(5, 4, 2, 1, col);
+      f(5, 5, 3, 1, col);
+      f(14, 3, 1, 1, colDark);
+      f(13, 4, 2, 1, colDark);
+      f(12, 5, 3, 1, colDark);
+      f(6, 5, 1, 1, '#FDA4AF');
+      f(13, 5, 1, 1, '#FDA4AF');
+      // Round face with tabby stripes
+      f(6, 6, 8, 1, col);
+      f(5, 7, 10, 5, col);
+      f(6, 12, 8, 1, col);
+      f(14, 7, 1, 5, colDark);
+      f(8, 6, 1, 2, colDark);
+      f(11, 6, 1, 2, colDark);
+      f(9, 6, 2, 1, colDark);
+      // Slit eyes, muzzle & nose
+      f(7, 8, 2, 2, '#A3E635');
+      f(11, 8, 2, 2, '#A3E635');
+      f(8, 8, 1, 2, '#0F172A');
+      f(11, 8, 1, 2, '#0F172A');
+      f(8, 10, 4, 2, '#F8FAFC');
+      f(9, 10, 2, 1, '#FB7185');
+      f(9, 11, 2, 1, '#94A3B8');
+      // Collar with a bell, body, belly and tail
+      f(6, 13, 8, 1, '#EF4444');
+      f(9, 14, 2, 1, '#FBBF24');
+      f(5, 14, 10, 6, col);
+      f(13, 14, 2, 6, colDark);
+      f(7, 15, 6, 5, '#F8FAFC');
+      f(9, 14, 2, 1, '#FBBF24');
+      f(6, 18, 2, 2, '#F8FAFC'); // paws
+      f(12, 18, 2, 2, '#F8FAFC');
+      f(15, 17, 2, 2, col); // tail
+      f(16, 15, 1, 2, col);
+      f(16, 14, 1, 1, colDark);
+      // Whiskers (above the outline)
+      o(2, 10, 3, 1, '#94A3B8');
+      o(3, 12, 2, 1, '#94A3B8');
+      o(15, 10, 3, 1, '#94A3B8');
+      o(15, 12, 2, 1, '#94A3B8');
     } else if (base === 'bot') {
-      // Robot chassis
-      p += rect(6, 5, 8, 9, '#64748B'); // metal head
-      p += rect(9, 2, 2, 3, '#94A3B8'); // antenna
-      p += rect(9, 1, 2, 1, '#EF4444'); // led
-      // Visor screen
-      p += rect(7, 7, 6, 4, '#0F172A');
-      p += rect(8, 8, 1, 2, '#22C55E'); // green pixel eyes
-      p += rect(11, 8, 1, 2, '#22C55E');
-      p += rect(5, 14, 10, 5, col); // body
-      p += rect(8, 16, 4, 2, '#38BDF8'); // power core
+      // Antenna with LED
+      f(9, 1, 2, 1, '#EF4444');
+      f(9, 1, 1, 1, '#FCA5A5');
+      f(9, 2, 2, 2, '#64748B');
+      // Metal head with bolts
+      f(6, 4, 8, 9, '#94A3B8');
+      f(7, 4, 5, 1, '#CBD5E1');
+      f(13, 5, 1, 8, '#64748B');
+      f(6, 12, 8, 1, '#64748B');
+      f(5, 7, 1, 3, '#475569');
+      f(14, 7, 1, 3, '#475569');
+      // Visor with pixel eyes and a mouth grill
+      f(7, 6, 6, 4, '#0F172A');
+      f(8, 7, 1, 2, '#22C55E');
+      f(11, 7, 1, 2, '#22C55E');
+      f(8, 7, 1, 1, '#BBF7D0');
+      f(11, 7, 1, 1, '#BBF7D0');
+      f(8, 11, 4, 1, '#475569');
+      f(9, 11, 1, 1, '#CBD5E1');
+      f(11, 11, 1, 1, '#CBD5E1');
+      // Chassis with power core
+      f(8, 13, 4, 1, '#475569'); // neck
+      f(4, 14, 12, 6, col);
+      f(5, 14, 10, 1, colLight);
+      f(14, 15, 2, 5, colDark);
+      f(5, 15, 1, 1, '#E2E8F0'); // shoulder bolts
+      f(14, 15, 1, 1, colLight);
+      f(8, 16, 4, 3, '#0F172A');
+      f(9, 16, 2, 1, '#7DD3FC');
+      f(9, 17, 2, 1, '#38BDF8');
     }
 
     // --- HATS & ACCESSORIES LAYER ---
     if (hat === 'headphones') {
-      p += rect(7, 3, 6, 2, '#334155'); // headband
-      p += rect(4, 6, 2, 5, '#06B6D4'); // left earphone
-      p += rect(14, 6, 2, 5, '#06B6D4'); // right earphone
-      p += rect(5, 7, 1, 3, '#FFFFFF'); // rgb light
-      p += rect(14, 7, 1, 3, '#FFFFFF');
+      f(6, 3, 8, 1, '#334155'); // headband
+      f(5, 4, 1, 2, '#334155');
+      f(14, 4, 1, 2, '#334155');
+      f(4, 6, 2, 5, '#06B6D4'); // ear cups
+      f(14, 6, 2, 5, '#0891B2');
+      f(4, 7, 1, 3, '#FFFFFF'); // rgb light
+      f(15, 7, 1, 3, '#67E8F9');
     } else if (hat === 'glasses') {
-      p += rect(5, 8, 10, 2, '#000000'); // dark sunglasses
-      p += rect(7, 9, 2, 1, '#000000');
-      p += rect(11, 9, 2, 1, '#000000');
-      p += rect(6, 8, 1, 1, '#FFFFFF'); // lens glare
-      p += rect(10, 8, 1, 1, '#FFFFFF');
+      f(5, 8, 10, 1, '#000000'); // dark sunglasses
+      f(6, 9, 3, 1, '#000000');
+      f(11, 9, 3, 1, '#000000');
+      f(6, 8, 1, 1, '#FFFFFF'); // lens glare
+      f(11, 8, 1, 1, '#FFFFFF');
     } else if (hat === 'beanie') {
-      p += rect(5, 3, 10, 4, '#EF4444'); // beanie cap
-      p += rect(4, 6, 12, 2, '#B91C1C'); // rim
-      p += rect(9, 1, 2, 2, '#FFFFFF'); // pom pom
+      f(6, 2, 8, 1, '#EF4444'); // beanie cap
+      f(5, 3, 10, 3, '#EF4444');
+      f(6, 3, 2, 2, '#F87171');
+      f(4, 5, 12, 2, '#B91C1C'); // rim
+      f(5, 5, 1, 2, '#991B1B');
+      f(8, 5, 1, 2, '#991B1B');
+      f(11, 5, 1, 2, '#991B1B');
+      f(14, 5, 1, 2, '#991B1B');
+      f(9, 0, 2, 2, '#FFFFFF'); // pom pom
     } else if (hat === 'wizard') {
-      p += rect(9, 0, 2, 2, '#7C3AED'); // tip
-      p += rect(8, 2, 4, 3, '#7C3AED');
-      p += rect(6, 5, 8, 2, '#7C3AED');
-      p += rect(4, 7, 12, 1, '#5B21B6'); // brim
-      p += rect(9, 6, 2, 1, '#F59E0B'); // buckle
+      f(11, 0, 2, 1, '#7C3AED'); // bent tip
+      f(9, 1, 3, 1, '#7C3AED');
+      f(8, 2, 4, 3, '#7C3AED');
+      f(7, 5, 6, 1, '#7C3AED');
+      f(6, 6, 8, 1, '#7C3AED');
+      f(8, 2, 1, 4, '#A78BFA');
+      f(4, 7, 12, 1, '#5B21B6'); // brim
+      f(6, 6, 8, 1, '#F59E0B'); // band
+      f(9, 6, 2, 1, '#FDE047'); // buckle
+      f(10, 3, 1, 1, '#FDE047'); // star
     } else if (hat === 'crown') {
-      p += rect(5, 3, 10, 3, '#F59E0B');
-      p += rect(5, 1, 2, 2, '#FBBF24'); // peak 1
-      p += rect(9, 0, 2, 3, '#FBBF24'); // peak 2
-      p += rect(13, 1, 2, 2, '#FBBF24'); // peak 3
-      p += rect(9, 2, 2, 1, '#EF4444'); // ruby
+      f(5, 3, 10, 3, '#F59E0B');
+      f(5, 5, 10, 1, '#D97706');
+      f(5, 1, 2, 2, '#FBBF24'); // peaks
+      f(9, 0, 2, 3, '#FBBF24');
+      f(13, 1, 2, 2, '#FBBF24');
+      f(6, 3, 1, 2, '#FDE68A');
+      f(9, 3, 2, 2, '#EF4444'); // ruby
+      f(9, 3, 1, 1, '#FCA5A5');
+      f(6, 4, 1, 1, '#3B82F6');
+      f(13, 4, 1, 1, '#10B981');
     } else if (hat === 'halo') {
-      p += rect(6, 1, 8, 1, '#FDE047');
-      p += rect(5, 2, 2, 1, '#FBBF24');
-      p += rect(13, 2, 2, 1, '#FBBF24');
-      p += rect(6, 3, 8, 1, '#F59E0B');
+      // Floats above the head, so it skips the outline
+      o(6, 1, 8, 1, '#FDE047');
+      o(5, 2, 2, 1, '#FBBF24');
+      o(13, 2, 2, 1, '#FBBF24');
+      o(6, 3, 8, 1, '#F59E0B');
+      o(8, 1, 2, 1, '#FFFFFF');
+    }
+
+    // --- COMPOSITE: aura, then a 1px outline around the character, then the character and top details ---
+    var out = under.cells.slice();
+    var x, y, i;
+    for (y = 0; y < 20; y++) {
+      for (x = 0; x < 20; x++) {
+        i = y * 20 + x;
+        if (g.cells[i]) continue;
+        if ((x > 0 && g.cells[i - 1]) || (x < 19 && g.cells[i + 1]) ||
+            (y > 0 && g.cells[i - 20]) || (y < 19 && g.cells[i + 20])) out[i] = OUTLINE;
+      }
+    }
+    for (i = 0; i < 400; i++) {
+      if (g.cells[i]) out[i] = g.cells[i];
+      if (over.cells[i]) out[i] = over.cells[i];
+    }
+
+    var p = '';
+    for (y = 0; y < 20; y++) {
+      for (x = 0; x < 20; x++) {
+        var c = out[y * 20 + x];
+        if (!c) continue;
+        var run = 1;
+        while (x + run < 20 && out[y * 20 + x + run] === c) run++;
+        p += rect(x, y, run, 1, c);
+        x += run - 1;
+      }
     }
 
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" shape-rendering="crispEdges" style="vertical-align:middle;display:inline-block;">' + p + '</svg>';
