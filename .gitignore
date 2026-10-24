@@ -1,0 +1,11 @@
+# Material de estudo (direitos de autor do curso, ficheiro pesado)
+*.pdf
+
+# Saídas geradas pelo pipeline de pixel art
+tools/pixel/out/
+
+# Sistema e editores
+.DS_Store
+node_modules/
+.vscode/
+.idea/

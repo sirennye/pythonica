@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Simulador da Frequência · Python IP (LIACD)</title>
+  <meta name="description" content="Simulador e plataforma interativa de revisão gamificada para a Frequência de Introdução à Programação (Python / LIACD). Com avatares em pixels personalizáveis, insígnias de nível e animações dinâmicas.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pixel.css">
+</head>
+<body>
+
+  <!-- Ambient Light Effects -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+
+  <!-- SVG Gradients Definition -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4F46E5" />
+        <stop offset="100%" stop-color="#06B6D4" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="wrap">
+    <!-- Top Nav with Theme Switch, Sound Toggle & Pixel Avatar -->
+    <header class="nav-bar">
+      <div class="brand-tag">
+        <span class="brand-icon">λ</span>
+        <span>LIACD · Introdução à Programação</span>
+      </div>
+      <div class="nav-actions">
+        <!-- Interactive Avatar Button in Navbar -->
+        <button class="avatar-pill-btn" id="openCustomizerBtnNav" title="Personalizar Mascote em Pixels">
+          <div class="avatar-thumb" id="navAvatarThumb"></div>
+          <span class="avatar-label" id="navAvatarName">Mascote</span>
+        </button>
+        <button class="icon-btn" id="soundToggle" aria-label="Ligar/Desligar Sons" title="Efeitos sonoros">
+          <svg id="soundIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeToggle" aria-label="Mudar Tema" title="Alternar tema claro/escuro">
+          <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content App -->
+    <main id="app" aria-live="off"></main>
+  </div>
+
+  <!-- Modal Container for Customizer -->
+  <div id="modalContainer"></div>
+
+  <!-- Floating Toasts -->
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/sfx.js"></script>
+  <script src="js/pixel-assets.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
