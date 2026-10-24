@@ -170,16 +170,29 @@
     ['erros10', 'Caçadora de Erros', 'Superaste 10 erros guardados.', function () { return S.fixed >= 10; }]
   ];
 
+  // Trophy metal for each achievement, by difficulty
+  var BADGE_TIER = {
+    primeira: 'bronze', sim1: 'bronze', dias3: 'bronze',
+    dez: 'silver', cem: 'silver', sim14: 'silver', todas: 'silver', dom3: 'silver', erros10: 'silver',
+    vinte5: 'gold', sim18: 'gold', domall: 'gold'
+  };
+  function tierOf(id) { return BADGE_TIER[id] || 'gold'; }
+
   function checkBadges() {
     BADGES.forEach(function (b) {
       if (!S.badges[b[0]] && b[3]()) {
         S.badges[b[0]] = today();
-        SFX.levelUp();
-        launchConfetti('grand');
-        toast('Conquista Desbloqueada: ' + b[1]);
+        var tier = tierOf(b[0]);
+        SFX.achievement();
+        FX.celebrate({ kind: 'trophy', title: b[1], subtitle: b[2], tier: tier, iconHTML: PIXEL_ASSETS.renderTrophy(tier, 96) });
       }
     });
   }
+
+  // Effects that need the freshly rendered screen (e.g. bursting from the right answer) run after render()
+  var pendingFx = [];
+  function afterRender(fn) { pendingFx.push(fn); }
+  function fxOrigin() { return document.querySelector('.opt.right, .fb, .selfgrade, .grade'); }
 
   function touchDay() {
     var t = today(); if (S.day.last === t) return;
@@ -193,12 +206,12 @@
     if (!n) return;
     var before = level(S.xp);
     S.xp += n;
-    toast('+' + n + ' XP', 'xp');
+    if (FX.canAnimate()) afterRender(function () { var o = fxOrigin(); if (o) FX.floatFrom(o, '+' + n + ' XP', 'xp'); else toast('+' + n + ' XP', 'xp'); });
+    else toast('+' + n + ' XP', 'xp');
     var after = level(S.xp);
     if (after > before) {
       SFX.levelUp();
-      launchConfetti('grand');
-      toast('Subiste de Nível! ' + LEVELS[after][1]);
+      FX.celebrate({ kind: 'level', title: 'Nível ' + (after + 1), subtitle: LEVELS[after][1], iconHTML: PIXEL_ASSETS.renderLevelIcon(after, 80) });
       updateNavAvatar();
     }
   }
@@ -214,16 +227,21 @@
     if (val === 1) {
       V.streak++;
       S.maxStreak = Math.max(S.maxStreak, V.streak);
-      if (V.streak >= 3) {
-        SFX.streak();
-        launchConfetti('streak');
+      var combo = V.streak;
+      if (combo >= 3) {
+        SFX.streak(combo);
+        afterRender(function () {
+          launchConfetti('streak', fxOrigin());
+          setTimeout(function () { var o = fxOrigin(); if (o) FX.floatFrom(o, 'COMBO x' + combo, 'combo'); }, 280);
+        });
       } else {
         SFX.correct();
-        launchConfetti('single');
+        afterRender(function () { launchConfetti('single', fxOrigin()); FX.flash('good'); });
       }
     } else {
       V.streak = 0;
       SFX.wrong();
+      if (val === 0) afterRender(function () { FX.shake(); FX.flash('bad'); });
     }
 
     if (!silent) addXP(val === 1 ? 10 + Math.min(10, 2 * Math.max(0, V.streak - 2)) : val > 0 ? 5 : 0);
@@ -397,8 +415,8 @@
     h += '<section class="sec"><div class="row" style="justify-content:space-between"><h2>Conquistas</h2><span class="muted" style="font-weight:700;">' + got + ' de ' + BADGES.length + ' desbloqueadas</span></div><div class="badges">';
     BADGES.forEach(function (b) {
       var on = !!S.badges[b[0]];
-      h += '<div class="badge' + (on ? ' on' : '') + '">';
-      h += '<span class="medal" aria-hidden="true">' + (on ? PIXEL_ASSETS.renderPixelIcon('trophy', 20) : PIXEL_ASSETS.renderPixelIcon('lock', 20)) + '</span>';
+      h += '<div class="badge' + (on ? ' on tier-' + tierOf(b[0]) : '') + '">';
+      h += '<span class="medal" aria-hidden="true">' + (on ? PIXEL_ASSETS.renderTrophy(tierOf(b[0]), 48) : PIXEL_ASSETS.renderPixelIcon('lock', 32)) + '</span>';
       h += '<div><b>' + esc(b[1]) + '</b><span>' + esc(b[2]) + '</span></div>';
       h += '</div>';
     });
@@ -589,6 +607,7 @@
     var n = sim.nota;
     var msg = n >= 17 ? 'Desempenho Notável! Nível excelente.' : n >= 14 ? 'Muito Bom! Estás no bom caminho para uma nota alta.' : n >= 9.5 ? 'Positiva alcançada. Afina os temas mais frágeis.' : 'Ainda requer estudo. Foca-te no treino temático.';
     var col = n >= 14 ? 'var(--ok)' : n >= 9.5 ? 'var(--gold)' : 'var(--bad)';
+    var tier = n >= 17 ? ['gold', 'Ouro'] : n >= 14 ? ['silver', 'Prata'] : n >= 9.5 ? ['bronze', 'Bronze'] : null;
 
     var h = '<div class="stack" style="gap:8px"><span class="eyebrow" style="color:var(--primary);">Relatório Final de Avaliação</span><h1>Resultado do Simulado</h1></div>';
 
@@ -596,7 +615,9 @@
     h += '<div class="big" style="color:' + col + '">' + n + '<small> / 20</small></div>';
     h += '<div class="stack" style="gap:8px"><h2>' + msg + '</h2>';
     h += '<p class="muted">' + ok + ' de ' + sim.list.length + ' questões corretas · Duração: ' + fmtT(sim.secs) + (sim.secs > SIM_MIN * 60 ? ' (excedeu o tempo recomendado)' : ' (dentro do tempo recomendado)') + ' · +' + sim.bonus + ' XP conquistados</p>';
-    h += '</div></div></section>';
+    h += '</div>';
+    if (tier) h += '<div class="grade-trophy tier-' + tier[0] + '"><div class="grade-trophy-art">' + PIXEL_ASSETS.renderTrophy(tier[0], 96) + '</div><span class="grade-trophy-label">Troféu de ' + tier[1] + '</span></div>';
+    h += '</div></section>';
 
     h += '<section class="sec"><h2>Desempenho por Tema</h2><div class="card brk">';
     SIM_PLAN.forEach(function (p) {
@@ -683,7 +704,7 @@
   var COLORS_LIST = ['#4F46E5', '#10B981', '#EC4899', '#F97316', '#06B6D4', '#EAB308'];
 
   function openCustomizerModal() {
-    SFX.pixelBlip();
+    SFX.open();
     V.tempAvatar = JSON.parse(JSON.stringify(S.avatar));
     V.showCustomizer = true;
     V.customizerTab = V.customizerTab || 'base';
@@ -852,6 +873,9 @@
 
     var nb = document.getElementById('nextbtn');
     if (nb) nb.focus({ preventScroll: true });
+
+    var fx = pendingFx; pendingFx = [];
+    fx.forEach(function (fn) { fn(); });
   }
 
   // Question Flow Logic

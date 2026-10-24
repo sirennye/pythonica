@@ -505,52 +505,121 @@ kbd {
 .cat .sub { font-size: 13px; color: var(--muted); }
 
 /* Badges & Achievements */
+/* Metal tiers: shared by the achievement cards and the results-screen trophy */
+.badge.on,
+.tier-gold {
+  --tier: #F59E0B;
+  --tier-hi: #FDE047;
+  --tier-lo: #B45309;
+}
+.badge.on.tier-silver,
+.tier-silver {
+  --tier: #94A3B8;
+  --tier-hi: #F8FAFC;
+  --tier-lo: #475569;
+}
+.badge.on.tier-bronze,
+.tier-bronze {
+  --tier: #EA580C;
+  --tier-hi: #FDBA74;
+  --tier-lo: #9A3412;
+}
 .badges {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
 }
 .badge {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  padding: 14px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--line);
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 2px dashed var(--line-hover);
   background: var(--surface-glass);
   color: var(--muted);
-  transition: all 0.25s ease;
 }
 .badge.on {
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  background: var(--goldbg);
-  color: var(--ink);
-  box-shadow: 0 4px 14px -2px rgba(245, 158, 11, 0.15);
-  transform: translateY(-2px);
-}
-.medal {
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-full);
-  display: grid;
-  place-items: center;
-  background: var(--surface2);
-  color: var(--muted);
-  transition: transform 0.25s ease;
-}
-.badge.on .medal {
-  background: linear-gradient(135deg, #F59E0B, #D97706);
-  color: #FFFFFF;
-  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.4);
-  animation: pulseMedal 3s infinite ease-in-out;
-}
-@keyframes pulseMedal {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+  border: 2px solid color-mix(in srgb, var(--tier) 60%, var(--line));
+  background: color-mix(in srgb, var(--tier) 9%, var(--surface));
+  color: var(--ink2);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--tier-lo) 45%, transparent);
 }
 .badge b { display: block; font-size: 14px; font-weight: 700; }
 .badge span { font-size: 12px; line-height: 1.35; display: block; }
+.badge.on b { color: var(--ink); }
+
+/* Pixel display case: notched 2px frame, dark velvet inside, hard drop shadow */
+.badge .medal {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  margin: 2px 2px 6px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    linear-gradient(#0000 0 44px, rgba(255, 255, 255, 0.06) 44px 46px, #0000 46px),
+    radial-gradient(circle at 50% 42%, #2A2340 0 14px, #211B33 14px 22px, #1A1528 22px);
+  box-shadow:
+    0 -2px 0 0 #3B3352,
+    0 2px 0 0 #3B3352,
+    -2px 0 0 0 #3B3352,
+    2px 0 0 0 #3B3352,
+    0 6px 0 0 rgba(15, 23, 42, 0.28),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.08);
+}
+.badge .medal svg {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.badge:not(.on) .medal {
+  background: var(--surface3);
+  box-shadow:
+    0 -2px 0 0 var(--line-hover),
+    0 2px 0 0 var(--line-hover),
+    -2px 0 0 0 var(--line-hover),
+    2px 0 0 0 var(--line-hover),
+    0 6px 0 0 var(--line);
+}
+.badge:not(.on) .medal svg {
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+.badge.on .medal {
+  box-shadow:
+    0 -2px 0 0 var(--tier-lo),
+    0 2px 0 0 var(--tier-lo),
+    -2px 0 0 0 var(--tier-lo),
+    2px 0 0 0 var(--tier-lo),
+    0 6px 0 0 color-mix(in srgb, var(--tier-lo) 55%, transparent),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 0 rgba(0, 0, 0, 0.3);
+}
+.badge.on .medal svg { width: 48px; height: 48px; }
+/* Diagonal glass glint sweeping across the case in 8 hard frames, then resting off-screen */
+.badge.on .medal::after {
+  content: '';
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  width: 8px;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 12px 0 0 -2px rgba(255, 255, 255, 0.16);
+  transform: translateX(-48px) skewX(-20deg);
+  animation: medalShine 4.8s steps(8, end) infinite;
+}
+.badge.on:nth-child(3n + 2) .medal::after { animation-delay: -1.6s; }
+.badge.on:nth-child(3n + 3) .medal::after { animation-delay: -3.2s; }
+@keyframes medalShine {
+  0% { transform: translateX(-48px) skewX(-20deg); }
+  20%, 100% { transform: translateX(80px) skewX(-20deg); }
+}
 
 /* Question Screen */
 .qtop {
@@ -1270,6 +1339,94 @@ textarea:focus {
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scalePop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+/* Results-screen trophy: bobbing cup over a stepped pedestal glow */
+.grade-trophy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.grade:has(> .grade-trophy) > .stack {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.grade-trophy-art {
+  position: relative;
+  width: 144px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+}
+/* Glow in hard-stop rings with slowly turning pixel rays */
+.grade-trophy-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--tier-hi) 42%, transparent) 0 28px, color-mix(in srgb, var(--tier) 24%, transparent) 28px 44px, color-mix(in srgb, var(--tier) 12%, transparent) 44px 58px, #0000 58px),
+    repeating-conic-gradient(from 0deg at 50% 46%, color-mix(in srgb, var(--tier) 18%, transparent) 0 12deg, #0000 12deg 30deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0 64px, #0000 64px);
+  mask-image: radial-gradient(circle at 50% 46%, #000 0 64px, #0000 64px);
+  transform-origin: 50% 46%;
+  animation: trophyRays 6s steps(12, end) infinite;
+}
+/* Floor shadow that shrinks while the cup is lifted */
+.grade-trophy-art::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 72px;
+  height: 8px;
+  margin-left: -36px;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.22)) 8px 0 / calc(100% - 16px) 4px no-repeat,
+    linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.22)) 0 4px / 100% 4px no-repeat;
+  animation: trophyShadow 1.2s steps(1, end) infinite;
+}
+.grade-trophy-art svg {
+  position: relative;
+  z-index: 1;
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  animation: trophyBob 1.2s steps(1, end) infinite;
+}
+.grade-trophy-label {
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 6px 10px;
+  color: #1C1626;
+  background: var(--tier);
+  box-shadow:
+    0 -2px 0 0 var(--tier-lo),
+    0 2px 0 0 var(--tier-lo),
+    -2px 0 0 0 var(--tier-lo),
+    2px 0 0 0 var(--tier-lo),
+    0 6px 0 0 color-mix(in srgb, var(--tier-lo) 50%, transparent),
+    inset 0 2px 0 0 color-mix(in srgb, var(--tier-hi) 70%, transparent);
+}
+.grade-trophy.tier-gold .grade-trophy-label { background: #FBBF24; }
+.grade-trophy.tier-silver .grade-trophy-label { background: #CBD5E1; }
+.grade-trophy.tier-bronze .grade-trophy-label { background: #FB923C; }
+@keyframes trophyBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes trophyShadow {
+  0%, 100% { width: 72px; margin-left: -36px; }
+  50% { width: 56px; margin-left: -28px; }
+}
+@keyframes trophyRays {
+  to { transform: rotate(30deg); }
+}
+
 @media (max-width: 768px) {
   .hero-grid { grid-template-columns: 1fr; }
   .lvl-card { grid-template-columns: 1fr; }
@@ -1280,6 +1437,7 @@ textarea:focus {
   .qprompt { font-size: 20px; }
   .code { font-size: 14px; }
   .grade .big { font-size: 64px; }
+  .grade-trophy { margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::after, ::before { animation: none !important; transition: none !important; }

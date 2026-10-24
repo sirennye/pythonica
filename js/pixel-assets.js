@@ -1,4 +1,4 @@
-// Motor de pixel art: avatares em camadas (20x20), insígnias de nível (20x20) e ícones (16x16) desenhados como SVG.
+// Motor de pixel art: avatares em camadas (20x20), insígnias de nível (20x20), troféus (24x24) e ícones (16x16) desenhados como SVG.
 var PIXEL_ASSETS = (function () {
   'use strict';
 
@@ -75,15 +75,19 @@ var PIXEL_ASSETS = (function () {
     return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1).toUpperCase();
   }
 
-  // 20x20 pixel buffer: layers are painted cell by cell, then merged into horizontal runs of <rect>.
-  function makeGrid() {
+  // Pixel buffer (20x20 by default): layers are painted cell by cell, then merged into horizontal runs of <rect>.
+  function makeGrid(gw, gh) {
+    gw = gw || 20;
+    gh = gh || gw;
     var cells = [];
     return {
       cells: cells,
+      w: gw,
+      h: gh,
       fill: function (x, y, w, h, color) {
         for (var yy = y; yy < y + (h || 1); yy++) {
           for (var xx = x; xx < x + (w || 1); xx++) {
-            if (xx >= 0 && xx < 20 && yy >= 0 && yy < 20) cells[yy * 20 + xx] = color;
+            if (xx >= 0 && xx < gw && yy >= 0 && yy < gh) cells[yy * gw + xx] = color;
           }
         }
       }
@@ -91,6 +95,46 @@ var PIXEL_ASSETS = (function () {
   }
 
   var OUTLINE = '#1C1626';
+
+  // Stacks under, a 1px outline around g, g itself and over (under/over optional; all the same size as g).
+  function outlineComposite(under, g, over) {
+    var gw = g.w, gh = g.h, n = gw * gh;
+    var out = under ? under.cells.slice() : [];
+    var x, y, i;
+    for (y = 0; y < gh; y++) {
+      for (x = 0; x < gw; x++) {
+        i = y * gw + x;
+        if (g.cells[i]) continue;
+        if ((x > 0 && g.cells[i - 1]) || (x < gw - 1 && g.cells[i + 1]) ||
+            (y > 0 && g.cells[i - gw]) || (y < gh - 1 && g.cells[i + gw])) out[i] = OUTLINE;
+      }
+    }
+    for (i = 0; i < n; i++) {
+      if (g.cells[i]) out[i] = g.cells[i];
+      if (over && over.cells[i]) out[i] = over.cells[i];
+    }
+    return out;
+  }
+
+  // Merges a flat cell array into horizontal runs of <rect>.
+  function cellsToRects(out, gw, gh) {
+    var p = '';
+    for (var y = 0; y < gh; y++) {
+      for (var x = 0; x < gw; x++) {
+        var c = out[y * gw + x];
+        if (!c) continue;
+        var run = 1;
+        while (x + run < gw && out[y * gw + x + run] === c) run++;
+        p += rect(x, y, run, 1, c);
+        x += run - 1;
+      }
+    }
+    return p;
+  }
+
+  function pixelSvg(p, view, size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + view + ' ' + view + '" shape-rendering="crispEdges" style="vertical-align:middle;display:inline-block;">' + p + '</svg>';
+  }
 
   // Pixel Avatar Generator (20x20 Grid)
   function renderPixelAvatar(cfg, size) {
@@ -633,34 +677,106 @@ var PIXEL_ASSETS = (function () {
     }
 
     // --- COMPOSITE: aura, then a 1px outline around the character, then the character and top details ---
-    var out = under.cells.slice();
-    var x, y, i;
-    for (y = 0; y < 20; y++) {
-      for (x = 0; x < 20; x++) {
-        i = y * 20 + x;
-        if (g.cells[i]) continue;
-        if ((x > 0 && g.cells[i - 1]) || (x < 19 && g.cells[i + 1]) ||
-            (y > 0 && g.cells[i - 20]) || (y < 19 && g.cells[i + 20])) out[i] = OUTLINE;
-      }
+    return pixelSvg(cellsToRects(outlineComposite(under, g, over), 20, 20), 20, size);
+  }
+
+  // Metal ramps for trophies, lightest to darkest.
+  var TROPHY_METALS = {
+    gold: ['#FDE047', '#FBBF24', '#F59E0B', '#D97706', '#B45309'],
+    silver: ['#F8FAFC', '#E2E8F0', '#CBD5E1', '#94A3B8', '#64748B'],
+    bronze: ['#FDBA74', '#FB923C', '#EA580C', '#C2410C', '#9A3412']
+  };
+
+  // Pixel Trophy (24x24 Grid): cup, curled handles, star emblem, stem and two-step plinth with a plaque
+  function renderTrophy(tier, size) {
+    size = size || 48;
+    var m = TROPHY_METALS[tier] || TROPHY_METALS.gold;
+    var g = makeGrid(24);
+    var over = makeGrid(24);
+    var f = g.fill, o = over.fill;
+    var W = '#FFFFFF';
+    var x, y;
+
+    // fills a span and its mirror across the vertical centre line
+    function sym(x0, y0, w, h, cl, cr) {
+      f(x0, y0, w, h, cl);
+      f(24 - x0 - (w || 1), y0, w, h, cr || cl);
     }
-    for (i = 0; i < 400; i++) {
-      if (g.cells[i]) out[i] = g.cells[i];
-      if (over.cells[i]) out[i] = over.cells[i];
+    // cup shading per column: lit from the left, darkening to the right
+    var shade = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4];
+    function body(y0, x0, x1, dark) {
+      for (x = x0; x <= x1; x++) f(x, y0, 1, 1, m[Math.min(4, shade[x] + dark)]);
     }
 
-    var p = '';
-    for (y = 0; y < 20; y++) {
-      for (x = 0; x < 20; x++) {
-        var c = out[y * 20 + x];
-        if (!c) continue;
-        var run = 1;
-        while (x + run < 20 && out[y * 20 + x + run] === c) run++;
-        p += rect(x, y, run, 1, c);
-        x += run - 1;
-      }
-    }
+    // --- HANDLES (left lit, right in shadow) ---
+    sym(3, 4, 3, 1, m[1], m[3]);
+    sym(2, 5, 1, 4, m[1], m[3]);
+    sym(3, 9, 4, 1, m[2], m[4]);
+    f(3, 5, 1, 1, m[0]); // inner curl highlight
 
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" shape-rendering="crispEdges" style="vertical-align:middle;display:inline-block;">' + p + '</svg>';
+    // --- RIM ---
+    f(5, 2, 14, 1, m[0]);
+    f(5, 2, 1, 1, m[1]);
+    f(17, 2, 2, 1, m[2]);
+    f(7, 2, 2, 1, W);
+    f(5, 3, 14, 1, m[2]);
+    f(5, 3, 1, 1, m[1]);
+    f(16, 3, 3, 1, m[3]);
+
+    // --- CUP BODY ---
+    for (y = 4; y <= 8; y++) body(y, 6, 17, 0);
+    body(9, 7, 16, 0);
+    body(10, 8, 15, 1);
+    body(11, 9, 14, 1);
+    f(10, 11, 4, 1, m[3]);
+
+    // specular shine
+    f(7, 4, 1, 4, W);
+    f(8, 4, 1, 1, W);
+    f(8, 9, 1, 1, m[0]);
+
+    // engraved star emblem, its lower edge catching the light
+    f(11, 5, 2, 1, m[4]);
+    f(9, 6, 6, 1, m[4]);
+    f(10, 7, 4, 2, m[4]);
+    f(10, 9, 1, 1, m[4]);
+    f(13, 9, 1, 1, m[4]);
+    f(11, 9, 2, 1, m[0]);
+    f(14, 7, 1, 1, m[0]);
+
+    // --- STEM ---
+    f(10, 12, 4, 1, m[2]);
+    f(10, 12, 1, 1, m[1]);
+    f(13, 12, 1, 1, m[4]);
+    f(11, 13, 2, 2, m[3]);
+    f(11, 13, 1, 2, m[1]);
+    f(9, 15, 6, 1, m[2]);
+    f(9, 15, 2, 1, m[1]);
+    f(13, 15, 2, 1, m[4]);
+
+    // --- PLINTH ---
+    f(7, 16, 10, 1, '#64748B');
+    f(7, 17, 10, 1, '#334155');
+    f(7, 16, 1, 2, '#94A3B8');
+    f(16, 16, 1, 2, '#1E293B');
+    f(5, 18, 14, 1, '#64748B');
+    f(5, 19, 14, 2, '#334155');
+    f(5, 21, 14, 1, '#1E293B');
+    f(5, 18, 1, 3, '#94A3B8');
+    f(18, 18, 1, 4, '#0F172A');
+    // plaque
+    f(9, 19, 6, 1, m[1]);
+    f(9, 20, 6, 1, m[3]);
+    f(9, 19, 1, 1, m[0]);
+    f(14, 20, 1, 1, m[4]);
+    f(11, 20, 2, 1, m[2]);
+
+    // --- GLINT (drawn over, not outlined) ---
+    o(21, 0, 1, 3, m[0]);
+    o(20, 1, 3, 1, m[0]);
+    o(21, 1, 1, 1, W);
+
+    return pixelSvg(cellsToRects(outlineComposite(null, g, over), 24, 24), 24, size);
   }
 
   // 8-Bit Pixel Art Icons (16x16 Grid)
@@ -817,23 +933,63 @@ var PIXEL_ASSETS = (function () {
       p += rect(4, 5, 8, 6, '#FFFFFF');
       p += rect(6, 6, 4, 4, '#EF4444');
       p += rect(7, 7, 2, 2, '#FFFFFF');
-    } else if (name === 'trophy') {
-      p += rect(4, 2, 8, 2, '#F59E0B');
-      p += rect(4, 4, 8, 5, '#FBBF24');
-      p += rect(5, 9, 6, 2, '#F59E0B');
-      p += rect(6, 11, 4, 1, '#D97706');
-      p += rect(2, 4, 2, 4, '#D97706');
-      p += rect(12, 4, 2, 4, '#D97706');
-      p += rect(7, 12, 2, 2, '#D97706');
-      p += rect(4, 14, 8, 2, '#78350F');
-      p += rect(7, 6, 2, 2, '#FFFFFF');
-    } else if (name === 'lock') {
-      p += rect(5, 3, 6, 5, '#94A3B8');
-      p += rect(7, 5, 2, 3, '#0F172A');
-      p += rect(4, 8, 8, 7, '#F59E0B');
-      p += rect(3, 9, 10, 5, '#D97706');
-      p += rect(7, 10, 2, 2, '#0F172A');
-      p += rect(7, 12, 2, 2, '#0F172A');
+    } else if (name === 'trophy' || name === 'lock') {
+      // outlined icons share the trophy's 1px outline pass
+      var ig = makeGrid(16), q = ig.fill;
+      if (name === 'trophy') {
+        // handles
+        q(2, 2, 2, 1, '#FBBF24');
+        q(1, 3, 1, 2, '#FBBF24');
+        q(2, 5, 2, 1, '#F59E0B');
+        q(12, 2, 2, 1, '#D97706');
+        q(14, 3, 1, 2, '#D97706');
+        q(12, 5, 2, 1, '#B45309');
+        // rim
+        q(3, 1, 10, 1, '#FDE047');
+        q(11, 1, 2, 1, '#F59E0B');
+        // cup, lit from the left
+        q(4, 2, 8, 4, '#FBBF24');
+        q(4, 2, 1, 4, '#FBBF24');
+        q(5, 2, 2, 4, '#FDE047');
+        q(8, 2, 2, 4, '#F59E0B');
+        q(10, 2, 1, 4, '#D97706');
+        q(11, 2, 1, 4, '#B45309');
+        q(5, 6, 6, 1, '#F59E0B');
+        q(5, 6, 2, 1, '#FBBF24');
+        q(9, 6, 2, 1, '#D97706');
+        q(6, 7, 4, 1, '#D97706');
+        q(5, 2, 1, 3, '#FFFFFF'); // shine
+        q(6, 2, 1, 1, '#FFFFFF');
+        // stem and foot
+        q(7, 8, 2, 2, '#D97706');
+        q(7, 8, 1, 2, '#FBBF24');
+        q(6, 10, 4, 1, '#F59E0B');
+        q(9, 10, 1, 1, '#B45309');
+        // plinth with plaque
+        q(4, 11, 8, 1, '#64748B');
+        q(3, 12, 10, 1, '#334155');
+        q(6, 12, 4, 1, '#FBBF24');
+        q(3, 13, 10, 1, '#1E293B');
+      } else {
+        // shackle
+        q(6, 1, 4, 1, '#E2E8F0');
+        q(5, 2, 2, 1, '#E2E8F0');
+        q(9, 2, 2, 1, '#CBD5E1');
+        q(4, 3, 2, 4, '#CBD5E1');
+        q(10, 3, 2, 4, '#94A3B8');
+        q(4, 3, 1, 4, '#F8FAFC');
+        // steel body
+        q(3, 7, 10, 6, '#94A3B8');
+        q(3, 7, 10, 1, '#CBD5E1');
+        q(3, 7, 1, 6, '#CBD5E1');
+        q(12, 7, 1, 6, '#64748B');
+        q(3, 13, 10, 1, '#475569');
+        q(4, 8, 1, 2, '#FFFFFF');
+        // keyhole
+        q(7, 9, 2, 2, '#1C1626');
+        q(7, 11, 2, 1, '#475569');
+      }
+      p += cellsToRects(outlineComposite(null, ig, null), 16, 16);
     } else if (name === 'hat_cap') {
       p += rect(7, 3, 2, 1, '#1E40AF');
       p += rect(4, 4, 8, 1, '#2563EB');
@@ -1077,6 +1233,7 @@ var PIXEL_ASSETS = (function () {
   return {
     renderLevelIcon: renderLevelIcon,
     renderPixelAvatar: renderPixelAvatar,
-    renderPixelIcon: renderPixelIcon
+    renderPixelIcon: renderPixelIcon,
+    renderTrophy: renderTrophy
   };
 })();

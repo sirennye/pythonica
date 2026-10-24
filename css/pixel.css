@@ -1,32 +1,6 @@
 /* Detalhes em pixel art: sprites SVG inline, sombras duras, barras segmentadas e animações em degraus. */
 
 /* ===== Detalhes em pixel (sprites SVG inline, escala inteira, sem anti-aliasing) ===== */
-:root {
-  --px-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='%2394A3B8'%3E%3Crect x='5' y='7' width='1' height='1'/%3E%3Crect x='30' y='4' width='1' height='1'/%3E%3Crect x='41' y='21' width='1' height='1'/%3E%3Crect x='17' y='33' width='1' height='1'/%3E%3Crect x='36' y='40' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23A5B4FC'%3E%3Crect x='22' y='15' width='1' height='3'/%3E%3Crect x='21' y='16' width='3' height='1'/%3E%3Crect x='8' y='39' width='1' height='3'/%3E%3Crect x='7' y='40' width='3' height='1'/%3E%3C/g%3E%3C/svg%3E");
-  --px-stars-opacity: 0.45;
-}
-[data-theme="dark"] {
-  --px-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' shape-rendering='crispEdges'%3E%3Cg fill='%23CBD5E1'%3E%3Crect x='5' y='7' width='1' height='1'/%3E%3Crect x='30' y='4' width='1' height='1'/%3E%3Crect x='41' y='21' width='1' height='1'/%3E%3Crect x='17' y='33' width='1' height='1'/%3E%3Crect x='36' y='40' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23A5B4FC'%3E%3Crect x='22' y='15' width='1' height='3'/%3E%3Crect x='21' y='16' width='3' height='1'/%3E%3Crect x='8' y='39' width='1' height='3'/%3E%3Crect x='7' y='40' width='3' height='1'/%3E%3C/g%3E%3C/svg%3E");
-  --px-stars-opacity: 0.38;
-}
-
-/* Campo de estrelas pixel no fundo (cada pixel da arte = 2px) */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: var(--px-stars);
-  background-size: 96px 96px;
-  image-rendering: pixelated;
-  opacity: var(--px-stars-opacity);
-  animation: pxStars 2.4s steps(1, end) infinite;
-}
-@keyframes pxStars {
-  0%, 100% { opacity: var(--px-stars-opacity); }
-  50% { opacity: calc(var(--px-stars-opacity) * 0.6); }
-}
 
 /* Títulos de secção: seta pixel + linha pontilhada até ao fim */
 .sec > h2,

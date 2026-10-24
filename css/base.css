@@ -110,25 +110,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Ambient Glow Background Shapes */
-.ambient-glow {
-  position: fixed;
-  width: 500px;
-  height: 500px;
-  border-radius: 50%;
-  filter: blur(140px);
-  opacity: 0.15;
-  pointer-events: none;
-  z-index: 0;
-  animation: floatGlow 18s ease-in-out infinite alternate;
-}
-.glow-1 { top: -100px; left: -100px; background: #6366F1; }
-.glow-2 { bottom: -100px; right: -100px; background: #EC4899; animation-duration: 22s; }
-@keyframes floatGlow {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(60px, 80px) scale(1.15); }
-}
-
 .wrap {
   position: relative;
   z-index: 1;
