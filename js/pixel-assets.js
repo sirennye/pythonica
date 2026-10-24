@@ -134,6 +134,59 @@ var PIXEL_ASSETS = (function () {
       u(2, 5, 1, 1, '#F43F5E');
       u(16, 3, 3, 2, '#F43F5E');
       u(17, 5, 1, 1, '#F43F5E');
+    } else if (aura === 'bubbles') {
+      [[1, 3, 3], [16, 6, 2], [2, 13, 2], [15, 13, 3]].forEach(function (b) {
+        var x0 = b[0], y0 = b[1], s = b[2];
+        u(x0, y0, s, 1, '#38BDF8');
+        u(x0, y0 + s - 1, s, 1, '#38BDF8');
+        u(x0, y0, 1, s, '#38BDF8');
+        u(x0 + s - 1, y0, 1, s, '#38BDF8');
+        u(x0, y0, 1, 1, '#E0F2FE');
+      });
+    } else if (aura === 'notes') {
+      u(1, 8, 2, 2, '#A855F7'); // eighth note
+      u(2, 4, 1, 4, '#A855F7');
+      u(3, 4, 1, 2, '#A855F7');
+      u(16, 11, 2, 2, '#EC4899');
+      u(17, 7, 1, 4, '#EC4899');
+      u(18, 7, 1, 2, '#EC4899');
+      u(16, 3, 1, 1, '#F472B6'); // small notes
+      u(17, 1, 1, 2, '#F472B6');
+      u(2, 14, 1, 1, '#C084FC');
+      u(3, 12, 1, 2, '#C084FC');
+    } else if (aura === 'binary') {
+      u(1, 2, 1, 1, '#0EA5E9'); // 1
+      u(2, 2, 1, 4, '#38BDF8');
+      u(1, 8, 3, 1, '#38BDF8'); // 0
+      u(1, 11, 3, 1, '#38BDF8');
+      u(1, 9, 1, 2, '#38BDF8');
+      u(3, 9, 1, 2, '#38BDF8');
+      u(2, 14, 1, 4, '#0EA5E9'); // 1
+      u(16, 3, 3, 1, '#0EA5E9'); // 0
+      u(16, 6, 3, 1, '#0EA5E9');
+      u(16, 4, 1, 2, '#0EA5E9');
+      u(18, 4, 1, 2, '#0EA5E9');
+      u(17, 9, 1, 4, '#38BDF8'); // 1
+      u(16, 9, 1, 1, '#38BDF8');
+      u(17, 15, 1, 3, '#7DD3FC');
+    } else if (aura === 'snow') {
+      [[1, 3], [16, 5], [2, 12], [16, 14]].forEach(function (s) {
+        u(s[0] + 1, s[1], 1, 3, '#7DD3FC');
+        u(s[0], s[1] + 1, 3, 1, '#7DD3FC');
+        u(s[0] + 1, s[1] + 1, 1, 1, '#FFFFFF');
+      });
+      u(4, 8, 1, 1, '#BAE6FD');
+      u(18, 10, 1, 1, '#BAE6FD');
+      u(1, 17, 1, 1, '#BAE6FD');
+      u(18, 2, 1, 1, '#BAE6FD');
+    } else if (aura === 'lightning') {
+      [[1, 3], [16, 8], [2, 13]].forEach(function (b) {
+        u(b[0] + 1, b[1], 2, 1, '#FDE047');
+        u(b[0], b[1] + 1, 2, 1, '#FACC15');
+        u(b[0], b[1] + 2, 3, 1, '#FACC15');
+        u(b[0] + 1, b[1] + 3, 2, 1, '#EAB308');
+        u(b[0] + 1, b[1] + 4, 1, 1, '#EAB308');
+      });
     }
 
     // --- BASE CHARACTER LAYER ---
@@ -334,6 +387,142 @@ var PIXEL_ASSETS = (function () {
       f(8, 16, 4, 3, '#0F172A');
       f(9, 16, 2, 1, '#7DD3FC');
       f(9, 17, 2, 1, '#38BDF8');
+    } else if (base === 'penguin') {
+      // Round dark head with a heart-shaped white face
+      f(7, 4, 6, 1, '#334155');
+      f(6, 5, 8, 8, '#334155');
+      f(7, 5, 2, 1, '#475569');
+      f(7, 7, 6, 5, '#F8FAFC');
+      f(9, 7, 2, 1, '#334155');
+      f(12, 8, 1, 4, '#E2E8F0');
+      // Eyes, blush & beak
+      f(7, 8, 2, 2, '#0F172A');
+      f(11, 8, 2, 2, '#0F172A');
+      f(7, 8, 1, 1, '#FFFFFF');
+      f(11, 8, 1, 1, '#FFFFFF');
+      f(7, 10, 1, 1, '#FDA4AF');
+      f(12, 10, 1, 1, '#FDA4AF');
+      f(9, 10, 2, 1, '#FB923C');
+      f(9, 11, 2, 1, '#EA580C');
+      // Scarf, body, belly & flippers
+      f(6, 13, 8, 1, col);
+      f(8, 13, 1, 1, colLight);
+      f(11, 13, 1, 1, colLight);
+      f(5, 14, 10, 6, '#334155');
+      f(7, 14, 6, 6, '#F8FAFC');
+      f(12, 15, 1, 5, '#E2E8F0');
+      f(4, 15, 1, 3, '#334155');
+      f(15, 15, 1, 3, '#334155');
+      f(11, 14, 2, 3, col); // scarf tail
+      f(11, 16, 2, 1, colDark);
+    } else if (base === 'ghost') {
+      // Floating sheet with a wavy hem
+      f(7, 4, 6, 1, '#F1F5F9');
+      f(6, 5, 8, 1, '#F1F5F9');
+      f(5, 6, 10, 12, '#F1F5F9');
+      f(5, 18, 2, 1, '#F1F5F9');
+      f(9, 18, 2, 1, '#F1F5F9');
+      f(13, 18, 2, 1, '#CBD5E1');
+      f(14, 6, 1, 12, '#CBD5E1');
+      f(7, 5, 2, 1, '#FFFFFF');
+      f(4, 12, 1, 2, '#F1F5F9'); // little arms
+      f(15, 12, 1, 2, '#CBD5E1');
+      // Big eyes, blush & tiny mouth
+      f(7, 8, 2, 3, '#1E293B');
+      f(11, 8, 2, 3, '#1E293B');
+      f(7, 8, 1, 1, '#FFFFFF');
+      f(11, 8, 1, 1, '#FFFFFF');
+      f(6, 11, 1, 1, mix(col, '#FFFFFF', 0.45));
+      f(13, 11, 1, 1, mix(col, '#FFFFFF', 0.45));
+      f(9, 12, 2, 1, '#475569');
+      // Bow tie
+      f(8, 15, 4, 2, col);
+      f(9, 15, 2, 2, colDark);
+    } else if (base === 'dino') {
+      // Spikes, head and wide jaw
+      f(7, 4, 1, 1, '#F59E0B');
+      f(9, 3, 2, 2, '#F59E0B');
+      f(12, 4, 1, 1, '#F59E0B');
+      f(6, 5, 8, 8, col);
+      f(5, 9, 10, 3, col);
+      f(13, 5, 1, 4, colDark);
+      f(14, 9, 1, 3, colDark);
+      f(7, 5, 2, 1, colLight);
+      // Eyes, nostrils and a toothy grin
+      f(7, 7, 2, 2, '#FFFFFF');
+      f(11, 7, 2, 2, '#FFFFFF');
+      f(8, 8, 1, 1, '#0F172A');
+      f(11, 8, 1, 1, '#0F172A');
+      f(8, 10, 1, 1, colDark);
+      f(11, 10, 1, 1, colDark);
+      f(6, 11, 8, 1, '#7F1D1D');
+      f(7, 11, 1, 1, '#FFFFFF');
+      f(12, 11, 1, 1, '#FFFFFF');
+      // Body, striped belly, stubby arms & tail
+      f(5, 13, 10, 7, col);
+      f(14, 13, 1, 7, colDark);
+      f(7, 14, 6, 6, '#FDE68A');
+      f(7, 16, 6, 1, '#FCD34D');
+      f(7, 18, 6, 1, '#FCD34D');
+      f(4, 15, 2, 2, col);
+      f(14, 15, 1, 2, colDark);
+      f(15, 17, 2, 2, col);
+      f(17, 16, 1, 2, col);
+      f(17, 15, 1, 1, '#F59E0B');
+    } else if (base === 'astro') {
+      // Space helmet
+      f(6, 3, 8, 1, '#F1F5F9');
+      f(5, 4, 10, 9, '#F1F5F9');
+      f(6, 13, 8, 1, '#E2E8F0');
+      f(14, 4, 1, 9, '#CBD5E1');
+      f(6, 4, 2, 1, '#FFFFFF');
+      f(4, 8, 1, 2, '#94A3B8');
+      f(15, 8, 1, 2, '#94A3B8');
+      // Visor with the face inside and a glass glint
+      f(6, 6, 8, 5, '#1E3A8A');
+      f(7, 7, 6, 4, '#FBCB9A');
+      f(8, 8, 1, 1, '#1E293B');
+      f(11, 8, 1, 1, '#1E293B');
+      f(9, 10, 2, 1, '#9A3412');
+      f(12, 7, 1, 2, '#DBEAFE');
+      // Space suit with control panel
+      f(4, 14, 12, 6, '#E2E8F0');
+      f(14, 14, 2, 6, '#CBD5E1');
+      f(6, 14, 8, 1, '#94A3B8');
+      f(5, 16, 1, 2, col); // arm stripes
+      f(14, 16, 1, 2, colDark);
+      f(8, 16, 4, 3, col);
+      f(9, 17, 1, 1, '#22C55E');
+      f(10, 17, 1, 1, '#EF4444');
+    } else if (base === 'snake') {
+      // Round head with slit eyes
+      f(7, 4, 6, 1, col);
+      f(6, 5, 8, 7, col);
+      f(7, 12, 6, 1, col);
+      f(13, 5, 1, 7, colDark);
+      f(8, 5, 2, 1, colLight);
+      f(7, 7, 2, 2, '#FFFFFF');
+      f(11, 7, 2, 2, '#FFFFFF');
+      f(8, 7, 1, 2, '#0F172A');
+      f(11, 7, 1, 2, '#0F172A');
+      f(8, 10, 1, 1, colDark);
+      f(11, 10, 1, 1, colDark);
+      f(8, 11, 4, 1, colDark);
+      // Coiled body with a yellow belly (Python colours)
+      f(8, 13, 4, 2, col);
+      f(4, 15, 12, 2, col);
+      f(3, 17, 14, 3, col);
+      f(4, 17, 12, 1, colDark);
+      f(6, 16, 8, 1, '#FDE047');
+      f(6, 18, 1, 1, colLight);
+      f(10, 18, 1, 1, colLight);
+      f(14, 18, 1, 1, colLight);
+      f(16, 15, 1, 2, col); // tail tip
+      f(17, 14, 1, 1, col);
+      // Forked tongue (above the outline)
+      o(9, 12, 1, 2, '#F43F5E');
+      o(8, 14, 1, 1, '#F43F5E');
+      o(10, 14, 1, 1, '#F43F5E');
     }
 
     // --- HATS & ACCESSORIES LAYER ---
@@ -390,6 +579,57 @@ var PIXEL_ASSETS = (function () {
       o(13, 2, 2, 1, '#FBBF24');
       o(6, 3, 8, 1, '#F59E0B');
       o(8, 1, 2, 1, '#FFFFFF');
+    } else if (hat === 'cap') {
+      f(9, 1, 2, 1, '#1E40AF'); // button
+      f(7, 2, 6, 1, '#2563EB');
+      f(6, 3, 8, 3, '#2563EB');
+      f(7, 3, 2, 1, '#60A5FA');
+      f(9, 4, 2, 1, '#FDE047'); // logo
+      f(5, 6, 11, 1, '#1E40AF'); // brim
+    } else if (hat === 'bow') {
+      f(9, 2, 3, 3, '#EC4899');
+      f(13, 2, 3, 3, '#EC4899');
+      f(12, 3, 1, 1, '#BE185D'); // knot
+      f(10, 2, 1, 1, '#F9A8D4');
+      f(14, 2, 1, 1, '#F9A8D4');
+      f(9, 4, 1, 1, '#BE185D');
+      f(15, 4, 1, 1, '#BE185D');
+    } else if (hat === 'catears') {
+      f(5, 1, 1, 1, '#A855F7');
+      f(5, 2, 2, 1, '#A855F7');
+      f(5, 3, 3, 1, '#A855F7');
+      f(14, 1, 1, 1, '#A855F7');
+      f(13, 2, 2, 1, '#A855F7');
+      f(12, 3, 3, 1, '#A855F7');
+      f(6, 3, 1, 1, '#F9A8D4');
+      f(13, 3, 1, 1, '#F9A8D4');
+      f(5, 4, 10, 1, '#7E22CE'); // headband
+    } else if (hat === 'pirate') {
+      f(5, 3, 10, 3, '#1E293B');
+      f(3, 4, 1, 1, '#0F172A'); // turned-up corners
+      f(16, 4, 1, 1, '#0F172A');
+      f(3, 5, 14, 1, '#0F172A');
+      f(4, 6, 12, 1, '#F59E0B'); // gold trim
+      f(9, 3, 2, 2, '#F8FAFC'); // skull
+      f(9, 4, 1, 1, '#1E293B');
+    } else if (hat === 'party') {
+      f(9, 0, 2, 1, '#FDE047'); // pom pom
+      f(9, 1, 2, 1, '#F43F5E');
+      f(8, 2, 4, 2, '#FBBF24');
+      f(9, 3, 1, 1, '#F43F5E');
+      f(7, 4, 6, 2, '#38BDF8');
+      f(10, 4, 1, 1, '#FFFFFF');
+      f(6, 6, 8, 1, '#0EA5E9');
+    } else if (hat === 'laurel') {
+      f(7, 3, 2, 1, '#16A34A');
+      f(11, 3, 2, 1, '#16A34A');
+      f(5, 4, 2, 1, '#4ADE80');
+      f(13, 4, 2, 1, '#4ADE80');
+      f(4, 5, 2, 1, '#16A34A');
+      f(14, 5, 2, 1, '#16A34A');
+      f(4, 6, 1, 2, '#4ADE80');
+      f(15, 6, 1, 2, '#4ADE80');
+      f(9, 3, 2, 1, '#F59E0B'); // gold clasp
     }
 
     // --- COMPOSITE: aura, then a 1px outline around the character, then the character and top details ---
@@ -594,6 +834,242 @@ var PIXEL_ASSETS = (function () {
       p += rect(3, 9, 10, 5, '#D97706');
       p += rect(7, 10, 2, 2, '#0F172A');
       p += rect(7, 12, 2, 2, '#0F172A');
+    } else if (name === 'hat_cap') {
+      p += rect(7, 3, 2, 1, '#1E40AF');
+      p += rect(4, 4, 8, 1, '#2563EB');
+      p += rect(3, 5, 10, 5, '#2563EB');
+      p += rect(4, 5, 3, 1, '#60A5FA');
+      p += rect(7, 7, 2, 2, '#FDE047');
+      p += rect(1, 10, 14, 2, '#1E40AF');
+    } else if (name === 'hat_bow') {
+      p += rect(1, 4, 5, 8, '#EC4899');
+      p += rect(10, 4, 5, 8, '#EC4899');
+      p += rect(6, 6, 4, 4, '#BE185D');
+      p += rect(2, 5, 2, 2, '#F9A8D4');
+      p += rect(11, 5, 2, 2, '#F9A8D4');
+      p += rect(1, 10, 2, 2, '#BE185D');
+      p += rect(13, 10, 2, 2, '#BE185D');
+    } else if (name === 'hat_catears') {
+      p += rect(2, 2, 2, 2, '#A855F7');
+      p += rect(2, 4, 4, 2, '#A855F7');
+      p += rect(2, 6, 6, 3, '#A855F7');
+      p += rect(12, 2, 2, 2, '#A855F7');
+      p += rect(10, 4, 4, 2, '#A855F7');
+      p += rect(8, 6, 6, 3, '#A855F7');
+      p += rect(3, 6, 2, 2, '#F9A8D4');
+      p += rect(11, 6, 2, 2, '#F9A8D4');
+      p += rect(1, 9, 14, 2, '#7E22CE');
+    } else if (name === 'hat_pirate') {
+      p += rect(4, 3, 8, 6, '#1E293B');
+      p += rect(1, 6, 2, 2, '#0F172A');
+      p += rect(13, 6, 2, 2, '#0F172A');
+      p += rect(1, 8, 14, 2, '#0F172A');
+      p += rect(2, 10, 12, 2, '#F59E0B');
+      p += rect(6, 4, 4, 3, '#F8FAFC');
+      p += rect(6, 5, 1, 1, '#1E293B');
+      p += rect(9, 5, 1, 1, '#1E293B');
+    } else if (name === 'hat_party') {
+      p += rect(7, 0, 2, 2, '#FDE047');
+      p += rect(7, 2, 2, 2, '#F43F5E');
+      p += rect(6, 4, 4, 3, '#FBBF24');
+      p += rect(5, 7, 6, 3, '#38BDF8');
+      p += rect(4, 10, 8, 3, '#F43F5E');
+      p += rect(3, 13, 10, 1, '#0EA5E9');
+      p += rect(7, 8, 1, 1, '#FFFFFF');
+    } else if (name === 'hat_laurel') {
+      p += rect(2, 4, 2, 2, '#16A34A');
+      p += rect(1, 6, 2, 3, '#4ADE80');
+      p += rect(2, 9, 2, 2, '#16A34A');
+      p += rect(4, 11, 2, 2, '#4ADE80');
+      p += rect(12, 4, 2, 2, '#16A34A');
+      p += rect(13, 6, 2, 3, '#4ADE80');
+      p += rect(12, 9, 2, 2, '#16A34A');
+      p += rect(10, 11, 2, 2, '#4ADE80');
+      p += rect(7, 12, 2, 2, '#F59E0B');
+    } else if (name === 'aura_bubbles') {
+      p += rect(2, 2, 6, 1, '#38BDF8');
+      p += rect(2, 7, 6, 1, '#38BDF8');
+      p += rect(2, 2, 1, 6, '#38BDF8');
+      p += rect(7, 2, 1, 6, '#38BDF8');
+      p += rect(3, 3, 1, 1, '#E0F2FE');
+      p += rect(9, 9, 5, 1, '#0EA5E9');
+      p += rect(9, 13, 5, 1, '#0EA5E9');
+      p += rect(9, 9, 1, 5, '#0EA5E9');
+      p += rect(13, 9, 1, 5, '#0EA5E9');
+      p += rect(10, 10, 1, 1, '#E0F2FE');
+      p += rect(11, 3, 2, 2, '#7DD3FC');
+    } else if (name === 'aura_notes') {
+      p += rect(2, 10, 4, 4, '#A855F7');
+      p += rect(5, 2, 2, 9, '#A855F7');
+      p += rect(7, 2, 6, 2, '#A855F7');
+      p += rect(11, 4, 2, 6, '#A855F7');
+      p += rect(9, 9, 4, 4, '#A855F7');
+      p += rect(3, 11, 1, 1, '#E9D5FF');
+      p += rect(10, 10, 1, 1, '#E9D5FF');
+    } else if (name === 'aura_binary') {
+      p += rect(2, 2, 1, 1, '#0EA5E9');
+      p += rect(3, 2, 2, 5, '#0EA5E9');
+      p += rect(9, 2, 5, 1, '#38BDF8');
+      p += rect(9, 6, 5, 1, '#38BDF8');
+      p += rect(9, 2, 1, 5, '#38BDF8');
+      p += rect(12, 2, 2, 5, '#38BDF8');
+      p += rect(2, 9, 5, 1, '#38BDF8');
+      p += rect(2, 13, 5, 1, '#38BDF8');
+      p += rect(2, 9, 2, 5, '#38BDF8');
+      p += rect(6, 9, 1, 5, '#38BDF8');
+      p += rect(10, 9, 1, 1, '#0EA5E9');
+      p += rect(11, 9, 2, 5, '#0EA5E9');
+    } else if (name === 'aura_snow') {
+      p += rect(7, 1, 2, 14, '#38BDF8');
+      p += rect(1, 7, 14, 2, '#38BDF8');
+      p += rect(3, 3, 2, 2, '#7DD3FC');
+      p += rect(11, 3, 2, 2, '#7DD3FC');
+      p += rect(3, 11, 2, 2, '#7DD3FC');
+      p += rect(11, 11, 2, 2, '#7DD3FC');
+      p += rect(5, 2, 2, 1, '#7DD3FC');
+      p += rect(9, 2, 2, 1, '#7DD3FC');
+      p += rect(5, 13, 2, 1, '#7DD3FC');
+      p += rect(9, 13, 2, 1, '#7DD3FC');
+      p += rect(6, 6, 4, 4, '#E0F2FE');
+    } else if (name === 'aura_lightning') {
+      p += rect(8, 1, 5, 2, '#FDE047');
+      p += rect(6, 3, 5, 2, '#FACC15');
+      p += rect(4, 5, 5, 2, '#FACC15');
+      p += rect(4, 7, 9, 2, '#FACC15');
+      p += rect(8, 9, 4, 2, '#EAB308');
+      p += rect(6, 11, 4, 2, '#EAB308');
+      p += rect(5, 13, 3, 2, '#CA8A04');
+    } else if (name === 'calendar') {
+      p += rect(1, 2, 14, 13, '#334155');
+      p += rect(2, 3, 12, 11, '#F8FAFC');
+      p += rect(2, 3, 12, 3, '#EF4444');
+      p += rect(4, 1, 2, 3, '#475569');
+      p += rect(10, 1, 2, 3, '#475569');
+      p += rect(4, 8, 2, 2, '#94A3B8');
+      p += rect(7, 8, 2, 2, '#94A3B8');
+      p += rect(10, 8, 2, 2, '#EF4444');
+      p += rect(4, 11, 2, 2, '#94A3B8');
+      p += rect(7, 11, 2, 2, '#94A3B8');
+    } else if (name === 'medal') {
+      p += rect(4, 0, 3, 6, '#2563EB');
+      p += rect(9, 0, 3, 6, '#DC2626');
+      p += rect(5, 5, 6, 10, '#D97706');
+      p += rect(3, 7, 10, 6, '#D97706');
+      p += rect(4, 6, 8, 8, '#F59E0B');
+      p += rect(6, 8, 4, 4, '#FBBF24');
+      p += rect(5, 7, 1, 2, '#FEF3C7');
+    }
+
+    // Monochrome interface icons follow the surrounding text colour.
+    var ink = 'currentColor';
+    if (name === 'arrow_left') {
+      p += rect(2, 7, 12, 2, ink);
+      p += rect(4, 5, 2, 2, ink);
+      p += rect(6, 3, 2, 2, ink);
+      p += rect(4, 9, 2, 2, ink);
+      p += rect(6, 11, 2, 2, ink);
+    } else if (name === 'arrow_right') {
+      p += rect(2, 7, 12, 2, ink);
+      p += rect(10, 5, 2, 2, ink);
+      p += rect(8, 3, 2, 2, ink);
+      p += rect(10, 9, 2, 2, ink);
+      p += rect(8, 11, 2, 2, ink);
+    } else if (name === 'close' || name === 'cross') {
+      p += rect(3, 3, 2, 2, ink);
+      p += rect(5, 5, 2, 2, ink);
+      p += rect(7, 7, 2, 2, ink);
+      p += rect(9, 9, 2, 2, ink);
+      p += rect(11, 11, 2, 2, ink);
+      p += rect(11, 3, 2, 2, ink);
+      p += rect(9, 5, 2, 2, ink);
+      p += rect(5, 9, 2, 2, ink);
+      p += rect(3, 11, 2, 2, ink);
+    } else if (name === 'check') {
+      p += rect(1, 8, 2, 2, ink);
+      p += rect(3, 10, 2, 2, ink);
+      p += rect(5, 12, 2, 2, ink);
+      p += rect(7, 10, 2, 2, ink);
+      p += rect(9, 8, 2, 2, ink);
+      p += rect(11, 6, 2, 2, ink);
+      p += rect(13, 4, 2, 2, ink);
+    } else if (name === 'info') {
+      p += rect(5, 1, 6, 1, ink);
+      p += rect(3, 2, 2, 1, ink);
+      p += rect(11, 2, 2, 1, ink);
+      p += rect(2, 3, 1, 2, ink);
+      p += rect(13, 3, 1, 2, ink);
+      p += rect(1, 5, 1, 6, ink);
+      p += rect(14, 5, 1, 6, ink);
+      p += rect(2, 11, 1, 2, ink);
+      p += rect(13, 11, 1, 2, ink);
+      p += rect(3, 13, 2, 1, ink);
+      p += rect(11, 13, 2, 1, ink);
+      p += rect(5, 14, 6, 1, ink);
+      p += rect(7, 4, 2, 2, ink);
+      p += rect(7, 7, 2, 5, ink);
+    } else if (name === 'pencil') {
+      p += rect(12, 1, 3, 3, ink);
+      p += rect(10, 4, 2, 2, ink);
+      p += rect(8, 5, 3, 3, ink);
+      p += rect(6, 7, 3, 3, ink);
+      p += rect(4, 9, 3, 3, ink);
+      p += rect(2, 12, 2, 2, ink);
+      p += rect(3, 11, 2, 2, ink);
+      p += rect(11, 3, 2, 2, ink);
+    } else if (name === 'star') {
+      p += rect(7, 1, 2, 3, ink);
+      p += rect(6, 4, 4, 2, ink);
+      p += rect(1, 6, 14, 2, ink);
+      p += rect(3, 8, 10, 2, ink);
+      p += rect(4, 10, 8, 1, ink);
+      p += rect(4, 11, 3, 1, ink);
+      p += rect(9, 11, 3, 1, ink);
+      p += rect(3, 12, 3, 2, ink);
+      p += rect(10, 12, 3, 2, ink);
+    } else if (name === 'sound_on' || name === 'sound_off') {
+      p += rect(1, 6, 3, 4, ink);
+      p += rect(4, 5, 1, 6, ink);
+      p += rect(5, 4, 1, 8, ink);
+      p += rect(6, 3, 2, 10, ink);
+      if (name === 'sound_on') {
+        p += rect(10, 6, 1, 4, ink);
+        p += rect(9, 5, 1, 1, ink);
+        p += rect(9, 10, 1, 1, ink);
+        p += rect(13, 4, 1, 8, ink);
+        p += rect(12, 3, 1, 1, ink);
+        p += rect(12, 12, 1, 1, ink);
+      } else {
+        p += rect(10, 5, 1, 1, ink);
+        p += rect(11, 6, 1, 1, ink);
+        p += rect(12, 7, 1, 2, ink);
+        p += rect(13, 9, 1, 1, ink);
+        p += rect(14, 10, 1, 1, ink);
+        p += rect(14, 5, 1, 1, ink);
+        p += rect(13, 6, 1, 1, ink);
+        p += rect(11, 9, 1, 1, ink);
+        p += rect(10, 10, 1, 1, ink);
+      }
+    } else if (name === 'sun') {
+      p += rect(5, 6, 6, 4, ink);
+      p += rect(6, 5, 4, 6, ink);
+      p += rect(7, 1, 2, 2, ink);
+      p += rect(7, 13, 2, 2, ink);
+      p += rect(1, 7, 2, 2, ink);
+      p += rect(13, 7, 2, 2, ink);
+      p += rect(3, 3, 2, 2, ink);
+      p += rect(11, 3, 2, 2, ink);
+      p += rect(3, 11, 2, 2, ink);
+      p += rect(11, 11, 2, 2, ink);
+    } else if (name === 'moon') {
+      p += rect(5, 2, 4, 1, ink);
+      p += rect(3, 3, 4, 1, ink);
+      p += rect(2, 4, 3, 2, ink);
+      p += rect(1, 6, 4, 4, ink);
+      p += rect(2, 10, 3, 2, ink);
+      p += rect(3, 12, 4, 1, ink);
+      p += rect(5, 13, 4, 1, ink);
+      p += rect(11, 3, 1, 3, ink);
+      p += rect(10, 4, 3, 1, ink);
     }
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 16 16" shape-rendering="crispEdges" style="vertical-align:middle;display:inline-block;">' + p + '</svg>';
   }

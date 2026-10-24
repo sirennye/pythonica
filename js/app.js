@@ -287,14 +287,14 @@
     h += '<span class="pixel-level-badge">' + PIXEL_ASSETS.renderLevelIcon(lv, 20) + ' <span>Nível ' + (lv + 1) + ' · ' + esc(LEVELS[lv][1]) + '</span></span>';
     h += '</div>';
     h += '</div>';
-    h += '<button class="mascot-action-btn" data-act="open-customizer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg> Personalizar Mascote</button>';
+    h += '<button class="mascot-action-btn" data-act="open-customizer">' + PIXEL_ASSETS.renderPixelIcon('pencil', 16) + ' Personalizar Mascote</button>';
     h += '</div>';
 
     // Bento Grid Hero
     h += '<div class="hero-grid">';
     h += '<section class="card hero-main"><div class="stack" style="gap:14px">';
     h += '<span class="eyebrow" style="color:var(--primary);display:inline-flex;align-items:center;gap:6px;">';
-    h += '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+    h += '' + PIXEL_ASSETS.renderPixelIcon('star', 16) + '';
     h += 'Preparação Intensiva · Python</span>';
     h += '<h1>Simulador da Frequência</h1>';
     h += '<p class="muted" style="font-size:16px;">Perguntas geradas proceduralmente a cada sessão. Abrange toda a matéria das aulas teóricas e práticas até ao módulo Turtle.</p>';
@@ -307,7 +307,7 @@
     // Countdown Card
     var ringOffset = Math.max(0, Math.min(339, Math.round(339 * (1 - Math.min(30, Math.max(0, dl)) / 30))));
     h += '<section class="card exam-countdown-card">';
-    h += '<span class="eyebrow">Contagem Decrescente</span>';
+    h += '<span class="eyebrow" style="display:inline-flex;align-items:center;gap:6px;">' + PIXEL_ASSETS.renderPixelIcon('calendar', 16) + 'Contagem Decrescente</span>';
     h += '<div class="ring-container">';
     h += '<svg viewBox="0 0 120 120">';
     h += '<circle class="ring-bg" cx="60" cy="60" r="54"></circle>';
@@ -336,9 +336,9 @@
 
     // Stats
     h += '<div class="stats">';
-    h += '<div class="stat"><b>' + (S.day.last === today() || S.day.last === yesterday() ? S.day.run : 0) + '</b><span>dias seguidos</span></div>';
-    h += '<div class="stat"><b>' + acc + '</b><span>precisão</span></div>';
-    h += '<div class="stat"><b>' + (S.best ? S.best : '–') + '</b><span>melhor nota</span></div>';
+    h += '<div class="stat"><b>' + PIXEL_ASSETS.renderPixelIcon('aura_flame', 16) + ' ' + (S.day.last === today() || S.day.last === yesterday() ? S.day.run : 0) + '</b><span>dias seguidos</span></div>';
+    h += '<div class="stat"><b>' + PIXEL_ASSETS.renderPixelIcon('target', 16) + ' ' + acc + '</b><span>precisão</span></div>';
+    h += '<div class="stat"><b>' + PIXEL_ASSETS.renderPixelIcon('medal', 16) + ' ' + (S.best ? S.best : '–') + '</b><span>melhor nota</span></div>';
     h += '</div></section>';
 
     // Mode Selector
@@ -427,7 +427,7 @@
     var lv = level(S.xp);
     var h = '<div class="qtop">';
     h += '<button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">';
-    h += '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Voltar</button>';
+    h += '' + PIXEL_ASSETS.renderPixelIcon('arrow_left', 16) + ' Voltar</button>';
 
     h += '<div class="row" style="align-items:center;">';
     // Mini Mascot Presence in Quiz
@@ -461,7 +461,7 @@
   }
 
   function nextBtn() {
-    return '<div class="row" style="margin-top:14px;"><button class="btn primary" data-act="next" id="nextbtn">Seguinte <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></button><span class="hint">ou prime <kbd>Enter</kbd></span></div>';
+    return '<div class="row" style="margin-top:14px;"><button class="btn primary" data-act="next" id="nextbtn">Seguinte ' + PIXEL_ASSETS.renderPixelIcon('arrow_right', 16) + '</button><span class="hint">ou prime <kbd>Enter</kbd></span></div>';
   }
 
   function renderQ() {
@@ -493,14 +493,14 @@
         var ok = V.pick === q.ans;
         h += '<div class="fb ' + (ok ? 'good' : 'bad') + '" role="status">';
         h += '<div class="row" style="gap:10px;align-items:center;">';
-        h += '<span class="fb-badge ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ Resposta Correta!' : '✗ Resposta Errada!') + '</span>';
+        h += '<span class="fb-badge ' + (ok ? 'good' : 'bad') + '">' + (ok ? PIXEL_ASSETS.renderPixelIcon('check', 16) + ' Resposta Correta!' : PIXEL_ASSETS.renderPixelIcon('cross', 16) + ' Resposta Errada!') + '</span>';
         h += '<h3 style="margin:0;">' + GEN.pick(ok ? YES : NO) + '</h3>';
         h += '</div>';
         if (!ok) {
           h += '<div style="font-size:15px;margin-top:2px;">A resposta correta é: <span class="ans">' + esc(q.opts[q.ans]) + '</span></div>';
         }
         h += '<div class="fb-why-box">';
-        h += '<div class="fb-why-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> Explicação Detalhada:</div>';
+        h += '<div class="fb-why-title">' + PIXEL_ASSETS.renderPixelIcon('info', 16) + ' Explicação Detalhada:</div>';
         h += '<p style="line-height:1.6;margin:0;">' + esc(q.why) + '</p>';
         h += '</div>';
         h += '</div>' + nextBtn();
@@ -532,12 +532,12 @@
         var good = used.join(',') === q.solution.join(',');
         h += '<div class="fb ' + (good ? 'good' : 'bad') + '" role="status">';
         h += '<div class="row" style="gap:10px;align-items:center;">';
-        h += '<span class="fb-badge ' + (good ? 'good' : 'bad') + '">' + (good ? '✓ Sequência Correta!' : '✗ Sequência Incorreta!') + '</span>';
+        h += '<span class="fb-badge ' + (good ? 'good' : 'bad') + '">' + (good ? PIXEL_ASSETS.renderPixelIcon('check', 16) + ' Sequência Correta!' : PIXEL_ASSETS.renderPixelIcon('cross', 16) + ' Sequência Incorreta!') + '</span>';
         h += '<h3 style="margin:0;">' + GEN.pick(good ? YES : NO) + '</h3>';
         h += '</div>';
         if (!good) h += '<p style="margin-top:8px;font-weight:700;">A estrutura correta:</p>' + codeHTML(q.sol);
         h += '<div class="fb-why-box">';
-        h += '<div class="fb-why-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> Explicação Detalhada:</div>';
+        h += '<div class="fb-why-title">' + PIXEL_ASSETS.renderPixelIcon('info', 16) + ' Explicação Detalhada:</div>';
         h += '<p style="line-height:1.6;margin:0;">' + esc(q.why) + '</p>';
         h += '</div>';
         h += '</div>' + nextBtn();
@@ -550,7 +550,7 @@
       } else {
         h += '<div class="stack"><span class="eyebrow">Solução Sugerida de Exame</span>' + codeHTML(q.sol) + '</div>';
         h += '<div class="fb-why-box" style="margin-top:12px;">';
-        h += '<div class="fb-why-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> Explicação da Resolução:</div>';
+        h += '<div class="fb-why-title">' + PIXEL_ASSETS.renderPixelIcon('info', 16) + ' Explicação da Resolução:</div>';
         h += '<p style="line-height:1.6;margin:0;">' + esc(q.why) + '</p>';
         h += '</div>';
         if (!V.done) {
@@ -565,7 +565,7 @@
           var isPart = V.grade === 0.5;
           h += '<div class="fb ' + (isOk ? 'good' : isPart ? 'neutral' : 'bad') + '" role="status">';
           h += '<div class="row" style="gap:10px;align-items:center;">';
-          h += '<span class="fb-badge ' + (isOk ? 'good' : 'bad') + '">' + (isOk ? '✓ Certo!' : isPart ? (PIXEL_ASSETS.renderPixelIcon('lightning', 12) + ' Parcial') : '✗ A Rever') + '</span>';
+          h += '<span class="fb-badge ' + (isOk ? 'good' : 'bad') + '">' + (isOk ? PIXEL_ASSETS.renderPixelIcon('check', 16) + ' Certo!' : isPart ? (PIXEL_ASSETS.renderPixelIcon('lightning', 12) + ' Parcial') : PIXEL_ASSETS.renderPixelIcon('cross', 16) + ' A Rever') + '</span>';
           h += '<h3 style="margin:0;">' + (isOk ? 'Excelente! Registado como acerto.' : isPart ? 'Bom esforço! Pontuação parcial atribuída.' : 'Sem problema! Fica guardado na secção de revisão.') + '</h3>';
           h += '</div>';
           h += '<p style="margin:0;line-height:1.6;">A prática contínua constrói a consistência para o dia do exame.</p>';
@@ -643,7 +643,12 @@
     { id: 'mage', name: 'Feiticeira' },
     { id: 'cyber', name: 'Cyberpunk' },
     { id: 'cat', name: 'Gato Coder' },
-    { id: 'bot', name: 'Robô IA' }
+    { id: 'bot', name: 'Robô IA' },
+    { id: 'penguin', name: 'Pinguim' },
+    { id: 'ghost', name: 'Fantasma' },
+    { id: 'dino', name: 'Dino' },
+    { id: 'astro', name: 'Astronauta' },
+    { id: 'snake', name: 'Cobra Python' }
   ];
 
   var HATS = [
@@ -651,8 +656,14 @@
     { id: 'headphones', name: 'Fones RGB', reqLvl: 0 },
     { id: 'glasses', name: 'Óculos Deal With It', reqLvl: 0 },
     { id: 'beanie', name: 'Gorro Vermelho', reqLvl: 0 },
+    { id: 'cap', name: 'Boné', reqLvl: 0 },
+    { id: 'bow', name: 'Laço', reqLvl: 0 },
+    { id: 'catears', name: 'Orelhas de Gato', reqLvl: 1 },
+    { id: 'pirate', name: 'Chapéu Pirata', reqLvl: 1 },
     { id: 'wizard', name: 'Chapéu Mágico', reqLvl: 2 },
+    { id: 'party', name: 'Chapéu de Festa', reqLvl: 2 },
     { id: 'crown', name: 'Coroa Real', reqLvl: 3 },
+    { id: 'laurel', name: 'Coroa de Louros', reqLvl: 4 },
     { id: 'halo', name: 'Auréola Dourada', reqLvl: 5 }
   ];
 
@@ -661,7 +672,12 @@
     { id: 'sparkles', name: 'Estrelas Douradas' },
     { id: 'flame', name: 'Chamas Pixel' },
     { id: 'matrix', name: 'Chuva Matrix' },
-    { id: 'hearts', name: 'Corações' }
+    { id: 'hearts', name: 'Corações' },
+    { id: 'bubbles', name: 'Bolhas' },
+    { id: 'notes', name: 'Notas Musicais' },
+    { id: 'binary', name: 'Código Binário' },
+    { id: 'snow', name: 'Neve' },
+    { id: 'lightning', name: 'Relâmpagos' }
   ];
 
   var COLORS_LIST = ['#4F46E5', '#10B981', '#EC4899', '#F97316', '#06B6D4', '#EAB308'];
@@ -678,7 +694,7 @@
     h += '<div class="pixel-modal-card" id="modalCard">';
     h += '<div class="customizer-header">';
     h += '<div><span class="eyebrow" style="color:var(--primary);">Gamificação 8-Bit</span><h2>Personalizar Mascote</h2></div>';
-    h += '<button class="icon-btn" data-act="close-customizer" title="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>';
+    h += '<button class="icon-btn" data-act="close-customizer" title="Fechar">' + PIXEL_ASSETS.renderPixelIcon('close', 16) + '</button>';
     h += '</div>';
 
     h += '<div class="customizer-body">';
@@ -1089,6 +1105,7 @@
   function applyTheme(th) {
     document.documentElement.setAttribute('data-theme', th);
     try { localStorage.setItem('simfreq-theme', th); } catch (e) {}
+    themeToggle.innerHTML = PIXEL_ASSETS.renderPixelIcon(th === 'dark' ? 'sun' : 'moon', 20);
   }
   var savedTheme = 'light';
   try {
@@ -1105,6 +1122,7 @@
   // Sound Switcher Logic
   var soundToggle = document.getElementById('soundToggle');
   function updateSoundIcon(en) {
+    soundToggle.innerHTML = PIXEL_ASSETS.renderPixelIcon(en ? 'sound_on' : 'sound_off', 20);
     soundToggle.style.opacity = en ? '1' : '0.5';
   }
   updateSoundIcon(SFX.isEnabled());
