@@ -6,7 +6,11 @@ evoluem à medida que se estuda.
 
 ## Funcionalidades
 
-- **Simulado oficial:** 20 perguntas de todos os temas, com cronómetro e nota de 0 a 20.
+- **Simulado oficial:** 20 perguntas de todos os temas, com cronómetro e nota de 0 a 20. O progresso é guardado a
+  cada resposta, por isso podes sair e retomar mais tarde onde paraste (o tempo fora não conta).
+- **Relatório de progresso:** cada simulado concluído é uma fase. O relatório cumulativo guarda o histórico das fases
+  com as respostas erradas, a resposta certa e a explicação, liga cada erro aos temas e conceitos, identifica erros
+  recorrentes, mostra a evolução (dificuldades superadas e pontos de atenção) e recomenda por onde começar a rever.
 - **Treino misturado:** modo infinito com explicação passo a passo e bónus de combo.
 - **Rever erros:** as perguntas falhadas ficam guardadas até serem acertadas.
 - **Treino por tema:** 12 categorias da matéria, de operadores e strings a funções e Turtle.
@@ -38,11 +42,12 @@ js/
   sfx.js              Sintetizador de som chiptune
   pixel-assets.js     Motor de pixel art: avatares, insígnias de nível, troféus e ícones
   questions.js        Gerador procedimental de perguntas
+  report.js           Análise do relatório cumulativo: conceitos, erros recorrentes, evolução e prioridades
   fx.js               Motor de partículas e celebrações em pixel art
   app.js              Estado, gamificação, ecrãs e eventos
 ```
 
-Os scripts são carregados por ordem e partilham quatro globais (`SFX`, `PIXEL_ASSETS`, `GEN`, `FX`) e a função `launchConfetti`. Assim, o projeto
+Os scripts são carregados por ordem e partilham cinco globais (`SFX`, `PIXEL_ASSETS`, `GEN`, `REPORT`, `FX`) e a função `launchConfetti`. Assim, o projeto
 funciona aberto diretamente do disco, sem servidor.
 
 ## Como correr

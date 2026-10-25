@@ -17,6 +17,7 @@
   ];
   var SIM_PLAN = [['teoria', 2], ['expr', 2], ['tipos', 2], ['cond', 2], ['range', 2], ['str', 2], ['tup', 2], ['func', 2], ['turtle', 2], ['bug', 1], ['order', 1]];
   var SIM_MIN = 40;
+  var MAX_PHASES = 100; // completed simulados kept in the history/report
   var YES = ['Brilhante!', 'Exato!', 'Excelente raciocínio.', 'Acertaste em cheio!', 'Muito bem!'];
   var NO = ['Ainda não.', 'Quase lá!', 'Cuidado com a pegadinha.', 'Revê o passo a passo.'];
 
@@ -42,6 +43,7 @@
       errs: [],
       badges: {},
       sims: [],
+      simCur: null,
       fixed: 0,
       maxStreak: 0,
       avatar: {
@@ -62,7 +64,7 @@
   function strList(v) { return Array.isArray(v) && v.every(function (x) { return typeof x === 'string'; }); }
   function validQ(q) {
     if (!isObj(q) || !GEN.byId(q.cat) || typeof q.prompt !== 'string' || typeof q.why !== 'string') return false;
-    if (q.code !== undefined && !strList(q.code)) return false;
+    if (q.code != null && !strList(q.code)) return false; // the generator uses null for questions without code
     if (q.kind === 'mc') return strList(q.opts) && q.opts.length > 0 && q.ans === Math.floor(q.ans) && q.ans >= 0 && q.ans < q.opts.length;
     if (q.kind === 'order') {
       return Array.isArray(q.pieces) && q.pieces.every(function (x) { return isObj(x) && ID_RE.test(x.id) && typeof x.text === 'string'; }) &&
@@ -71,14 +73,45 @@
     if (q.kind === 'self') return strList(q.sol);
     return false;
   }
+  // A completed simulado (phase). Phases saved before the report existed only have { d, nota }.
+  function cleanPhase(x) {
+    var p = { d: x.d, nota: num(x.nota, 0) };
+    if (x.n !== undefined) p.n = num(x.n, 0);
+    if (isObj(x.by)) {
+      p.by = {};
+      for (var id in x.by) {
+        var b = x.by[id];
+        if (GEN.byId(id) && Array.isArray(b) && b.length === 2) p.by[id] = [num(b[0], 0), num(b[1], 0)];
+      }
+      p.ok = num(x.ok, 0);
+      p.total = num(x.total, 0);
+      p.secs = Math.max(0, num(x.secs, 0));
+      p.wrong = Array.isArray(x.wrong) ? x.wrong.filter(function (w) { return isObj(w) && validQ(w.q) && typeof w.pick === 'string'; })
+        .map(function (w) { return { q: w.q, pick: w.pick }; }).slice(0, 40) : [];
+    }
+    return p;
+  }
+  // The simulado in progress: its questions, the answers so far and the time spent
+  function cleanSimCur(c) {
+    if (!isObj(c) || !Array.isArray(c.list) || !c.list.length || c.list.length > 40 || !c.list.every(validQ)) return null;
+    if (!Array.isArray(c.res) || c.res.length > c.list.length) return null;
+    var res = [];
+    for (var i = 0; i < c.res.length; i++) {
+      var r = c.res[i];
+      if (!isObj(r) || typeof r.pick !== 'string') return null;
+      res.push({ pick: r.pick, ok: Math.min(1, Math.max(0, num(r.ok, 0))) });
+    }
+    return { list: c.list, res: res, secs: Math.max(0, num(c.secs, 0)), d: DATE_RE.test(c.d) ? c.d : today() };
+  }
   function sanitize(o) {
     var f = fresh();
     if (!isObj(o)) return f;
     ['xp', 'total', 'right', 'best', 'fixed', 'maxStreak'].forEach(function (k) { f[k] = num(o[k], f[k]); });
     if (isObj(o.day)) f.day = { last: DATE_RE.test(o.day.last) ? o.day.last : '', run: num(o.day.run, 0), top: num(o.day.top, 0) };
     if (Array.isArray(o.sims)) {
-      f.sims = o.sims.filter(function (x) { return isObj(x) && DATE_RE.test(x.d); }).map(function (x) { return { d: x.d, nota: num(x.nota, 0) }; }).slice(-30);
+      f.sims = o.sims.filter(function (x) { return isObj(x) && DATE_RE.test(x.d); }).map(cleanPhase).slice(-MAX_PHASES);
     }
+    f.simCur = cleanSimCur(o.simCur);
     if (Array.isArray(o.errs)) f.errs = o.errs.filter(validQ).slice(0, 60);
     if (isObj(o.cat)) {
       for (var id in o.cat) {
@@ -121,6 +154,7 @@
     pick: null,
     order: [],
     confirmReset: false,
+    confirmDiscard: false,
     showCustomizer: false,
     tempAvatar: null,
     customizerTab: 'base'
@@ -346,6 +380,19 @@
     h += '<button class="mascot-action-btn" data-act="open-customizer">' + PIXEL_ASSETS.renderPixelIcon('pencil', 16) + ' Personalizar Mascote</button>';
     h += '</div>';
 
+    // Simulado in progress (saved after every answer)
+    var simCur = S.simCur;
+    if (simCur) {
+      var done = simCur.res.length, okSoFar = simCur.res.reduce(function (a, r) { return a + r.ok; }, 0);
+      h += '<section class="card sim-resume" aria-label="Simulado em curso">';
+      h += '<div class="stack" style="gap:6px;flex:1;min-width:220px;"><span class="eyebrow" style="color:var(--primary);">Simulado em curso · iniciado a ' + fmtDate(simCur.d) + '</span>';
+      h += '<b>' + done + ' de ' + simCur.list.length + ' perguntas respondidas · ' + plural(okSoFar, 'certa', 'certas') + ' · ' + fmtT(simCur.secs) + '</b>';
+      h += '<div class="prog"><i style="width:' + Math.round(done / simCur.list.length * 100) + '%"></i></div></div>';
+      h += '<div class="row" style="gap:10px;"><button class="btn primary" data-act="resume">Retomar ' + PIXEL_ASSETS.renderPixelIcon('arrow_right', 16) + '</button>';
+      h += '<button class="btn ghost" data-act="discard-sim">' + (V.confirmDiscard ? 'Confirmar: descartar' : 'Descartar') + '</button></div>';
+      h += '</section>';
+    }
+
     // Bento Grid Hero
     h += '<div class="hero-grid">';
     h += '<section class="card hero-main"><div class="stack" style="gap:14px">';
@@ -356,7 +403,7 @@
     h += '<p class="muted" style="font-size:16px;">Perguntas geradas proceduralmente a cada sessão. Abrange toda a matéria das aulas teóricas e práticas até ao módulo Turtle.</p>';
     h += '</div>';
     h += '<div class="row" style="margin-top:20px;gap:12px;">';
-    h += '<button class="btn primary" data-act="sim">Começar Simulado (20Q)</button>';
+    h += '<button class="btn primary" data-act="sim">' + (simCur ? 'Retomar Simulado (' + Math.min(simCur.res.length + 1, simCur.list.length) + '/' + simCur.list.length + ')' : 'Começar Simulado (20Q)') + '</button>';
     h += '<button class="btn ghost" data-act="mix">Treino Rápido</button>';
     h += '</div></section>';
 
@@ -401,7 +448,7 @@
     h += '<section class="sec"><h2>Escolhe o Teu Modo de Treino</h2><div class="modes">';
     h += '<button class="mode main" data-act="sim">';
     h += '<div class="mode-icon-top">' + PIXEL_ASSETS.renderPixelIcon('timer', 24) + '</div>';
-    h += '<span class="eyebrow">Ambiente Real</span><h3>Simulado Oficial</h3>';
+    h += '<span class="eyebrow">' + (simCur ? 'Em curso · ' + simCur.res.length + '/' + simCur.list.length : 'Ambiente Real') + '</span><h3>Simulado Oficial</h3>';
     h += '<p class="muted">20 perguntas de todos os temas com ' + SIM_MIN + ' minutos recomendados. Avaliação de 0 a 20 e relatório analítico no fim.</p>';
     h += '</button>';
 
@@ -435,10 +482,12 @@
     });
     h += '</section>';
 
-    // Histórico de Simulados
+    // Histórico de Simulados e relatório cumulativo
     if (S.sims.length) {
-      var last = S.sims.slice(-8);
-      h += '<section class="sec"><h2>Histórico dos Últimos Simulados</h2><div class="card"><div class="hist" style="display:flex;gap:12px;align-items:flex-end;height:100px;">' + last.map(function (s) {
+      var last = S.sims.slice(-8), rep = REPORT.analyze(S.sims), top = rep.priorities[0];
+      h += '<section class="sec"><div class="row" style="justify-content:space-between"><h2>Histórico e Relatório</h2><button class="btn ghost" data-act="report">Abrir relatório ' + PIXEL_ASSETS.renderPixelIcon('arrow_right', 16) + '</button></div><div class="card">';
+      h += '<p class="muted" style="margin-bottom:12px;">' + plural(rep.count, 'fase concluída', 'fases concluídas') + ' · média ' + rep.avg + (top ? ' · por onde começar: <b style="color:var(--ink)">' + esc(catOf(top.cat).nome) + '</b>' : '') + '</p>';
+      h += '<div class="hist" style="display:flex;gap:12px;align-items:flex-end;height:100px;">' + last.map(function (s) {
         var col = s.nota >= 14 ? 'var(--ok)' : s.nota >= 9.5 ? 'var(--gold)' : 'var(--bad)';
         return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);">' +
           '<span class="mono" style="color:var(--ink);font-weight:700;">' + s.nota + '</span>' +
@@ -639,6 +688,32 @@
 
   function fmtT(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
 
+  function fmtDate(d) { return d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); }
+  function deltaTxt(v) { v = Math.round(v * 10) / 10; return v > 0 ? '+' + v + ' valores' : v < 0 ? v + ' valores' : 'mesma nota'; }
+  function notaCol(n) { return n >= 14 ? 'var(--ok)' : n >= 9.5 ? 'var(--gold)' : 'var(--bad)'; }
+
+  // A wrong answer: question, the user's answer, the right one, the explanation and the related concepts
+  function wrongHTML(q, pick) {
+    var c = catOf(q.cat);
+    var h = '<div class="rev"><div class="qhead"><span class="pill" style="--c:' + colorOf(q.cat) + '">' + c.tema + '</span><span class="muted" style="font-weight:700;">' + esc(c.nome) + '</span></div>';
+    h += '<p style="font-weight:700;font-size:17px;">' + esc(q.prompt) + '</p>';
+    if (q.kind === 'mc' && q.code) h += codeHTML(q.code);
+    if (q.kind === 'mc') {
+      h += '<div><div class="lbl">A tua escolha</div><div class="mono mine" style="white-space:pre-wrap;">' + esc(pick) + '</div></div>';
+      h += '<div><div class="lbl">Opção Correta</div><div class="mono good" style="white-space:pre-wrap;">' + esc(q.opts[q.ans]) + '</div></div>';
+    } else if (q.kind === 'order') {
+      h += '<div><div class="lbl">A tua ordem</div>' + codeHTML(pick.split('\n')) + '</div>';
+      h += '<div><div class="lbl">A ordem correta</div>' + codeHTML(q.sol) + '</div>';
+    } else {
+      h += '<div><div class="lbl">A tua avaliação</div><div class="mono mine">' + esc(pick) + '</div></div>';
+      h += '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
+    }
+    h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
+    var cps = REPORT.conceptsOf(q).filter(function (cp) { return cp.label; });
+    if (cps.length) h += '<div class="rep-concepts"><span class="lbl">Conceitos</span>' + cps.map(function (cp) { return '<span class="rep-chip">' + esc(cp.label) + '</span>'; }).join('') + '</div>';
+    return h + '</div>';
+  }
+
   function renderEnd() {
     var sim = V.sim, ok = 0, by = {};
     sim.res.forEach(function (r) { ok += r.ok; var b = by[r.q.cat] || (by[r.q.cat] = [0, 0]); b[0] += r.ok; b[1]++; });
@@ -667,20 +742,25 @@
 
     var wrong = sim.res.filter(function (r) { return !r.ok; });
     h += '<section class="sec"><h2>' + (wrong.length ? 'Revisão das Respostas Erradas (' + wrong.length + ')' : 'Desempenho Perfeito! Sem qualquer erro.') + '</h2>';
-    wrong.forEach(function (r) {
-      var q = r.q;
-      h += '<div class="rev"><div class="qhead"><span class="pill" style="--c:' + colorOf(q.cat) + '">' + catOf(q.cat).tema + '</span><span class="muted" style="font-weight:700;">' + esc(catOf(q.cat).nome) + '</span></div>';
-      h += '<p style="font-weight:700;font-size:17px;">' + esc(q.prompt) + '</p>';
-      if (q.kind === 'mc' && q.code) h += codeHTML(q.code);
-      if (q.kind === 'mc') {
-        h += '<div><div class="lbl">A tua escolha</div><div class="mono mine" style="white-space:pre-wrap;">' + esc(r.pick) + '</div></div>';
-        h += '<div><div class="lbl">Opção Correta</div><div class="mono good" style="white-space:pre-wrap;">' + esc(q.opts[q.ans]) + '</div></div>';
-      } else {
-        h += '<div><div class="lbl">A ordem correta</div>' + codeHTML(q.sol) + '</div>';
-      }
-      h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p></div>';
-    });
+    wrong.forEach(function (r) { h += wrongHTML(r.q, r.pick); });
     h += '</section>';
+
+    // The cumulative report was just updated with this phase
+    if (sim.phase) {
+      var rep = REPORT.analyze(S.sims), dif = sim.reportDiff || { overcome: [], attention: [] };
+      // Most urgent first, at most three names so the summary stays readable
+      var names = function (list) {
+        list = list.slice().sort(function (a, b) { return b.score - a.score; });
+        return list.slice(0, 3).map(function (c) { return esc(catOf(c.cat).nome); }).join(', ') + (list.length > 3 ? ' e mais ' + (list.length - 3) : '');
+      };
+      h += '<section class="sec"><h2>Relatório Atualizado</h2><div class="card rep-update">';
+      h += '<p><b>Fase ' + sim.phase.n + '</b> guardada no histórico' + (rep.prev !== null ? ' (' + deltaTxt(rep.last - rep.prev) + ' face à fase anterior).' : '. É a tua primeira fase registada.') + '</p>';
+      if (dif.overcome.length) h += '<p class="rep-good">' + PIXEL_ASSETS.renderPixelIcon('check', 16) + ' Dificuldades superadas: ' + names(dif.overcome) + '.</p>';
+      if (dif.attention.length) h += '<p class="rep-bad">' + PIXEL_ASSETS.renderPixelIcon('target', 16) + ' ' + (rep.count > 1 ? 'Novos pontos de atenção' : 'Pontos de atenção') + ': ' + names(dif.attention) + '.</p>';
+      if (rep.priorities[0]) h += '<p>Por onde começar: <b>' + esc(catOf(rep.priorities[0].cat).nome) + '</b>' + (rep.priorities[0].topConcepts[0] ? ', em particular ' + esc(rep.priorities[0].topConcepts[0].label) + '.' : '.') + '</p>';
+      h += '<div class="row"><button class="btn primary" data-act="report">Ver relatório completo</button></div>';
+      h += '</div></section>';
+    }
 
     h += '<div class="row" style="margin-top:32px;gap:14px;">';
     h += '<button class="btn primary" data-act="sim">Repetir Novo Simulado</button>';
@@ -692,6 +772,138 @@
     h += '<span>Introdução à Programação · LIACD</span>';
     h += '</footer>';
 
+    return h;
+  }
+
+  // Cumulative report of all completed phases (simulados)
+  var STATUS = {
+    attention: ['Precisa de atenção', 'bad'],
+    worse: ['A piorar', 'bad'],
+    improving: ['A melhorar', 'gold'],
+    steady: ['Estável', 'muted'],
+    overcome: ['Superado', 'ok'],
+    ok: ['Sem erros', 'ok']
+  };
+  function statusChip(st) { var x = STATUS[st] || STATUS.steady; return '<span class="rep-status rep-' + x[1] + '">' + x[0] + '</span>'; }
+  function pctTxt(v) { return Math.round(v * 100) + '%'; }
+  function phaseNo(p, i) { return p.n || i + 1; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  function phaseBodyHTML(i) {
+    var p = S.sims[i];
+    if (!p) return '';
+    if (!p.by) return '<p class="muted">Fase anterior ao relatório: só a nota ficou guardada.</p>';
+    var h = '<div class="brk rep-phase-brk">';
+    SIM_PLAN.forEach(function (sp) {
+      var b = p.by[sp[0]];
+      if (!b) return;
+      var col = b[0] === b[1] ? 'var(--ok)' : b[0] === 0 ? 'var(--bad)' : 'var(--gold)';
+      h += '<div><span>' + esc(catOf(sp[0]).nome) + '</span><b class="mono" style="color:' + col + ';">' + b[0] + '/' + b[1] + '</b></div>';
+    });
+    h += '</div>';
+    if (!p.wrong.length) return h + '<p class="rep-good">Sem erros nesta fase.</p>';
+    h += '<h3 class="rep-sub">Respostas erradas (' + p.wrong.length + ')</h3>';
+    p.wrong.forEach(function (w) { h += wrongHTML(w.q, w.pick); });
+    return h;
+  }
+
+  function renderReport() {
+    var r = REPORT.analyze(S.sims), recentN = Math.min(REPORT.RECENT, r.detailedCount);
+    var h = '<div class="qtop"><button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">' + PIXEL_ASSETS.renderPixelIcon('arrow_left', 16) + ' Voltar</button></div>';
+    h += '<div class="stack" style="gap:8px;margin-top:16px;"><span class="eyebrow" style="color:var(--primary);">Relatório cumulativo · ' + plural(r.count, 'fase', 'fases') + '</span><h1>Relatório de Progresso</h1>';
+    h += '<p class="muted">Atualizado no fim de cada simulado: o que erraste, os temas e conceitos a rever, a tua evolução e por onde começar.</p></div>';
+
+    if (!r.count) {
+      h += '<section class="card" style="margin-top:20px;"><p>Ainda não concluíste nenhum simulado. Cada simulado terminado é uma fase e alimenta este relatório.</p>';
+      h += '<div class="row" style="margin-top:14px;"><button class="btn primary" data-act="sim">' + (S.simCur ? 'Retomar Simulado' : 'Começar Simulado (20Q)') + '</button></div></section>';
+      return h;
+    }
+
+    // Summary
+    h += '<section class="card" style="margin-top:20px;"><div class="stats rep-stats">';
+    h += '<div class="stat"><b>' + r.count + '</b><span>' + (r.count === 1 ? 'fase concluída' : 'fases concluídas') + '</span></div>';
+    h += '<div class="stat"><b>' + r.avg + '</b><span>média</span></div>';
+    h += '<div class="stat"><b>' + r.best + '</b><span>melhor nota</span></div>';
+    h += '<div class="stat"><b style="color:' + notaCol(r.last) + '">' + r.last + '</b><span>última' + (r.prev !== null ? ' (' + deltaTxt(r.last - r.prev) + ')' : '') + '</span></div>';
+    h += '</div>';
+    if (r.trend !== null) h += '<p class="muted rep-note">' + (r.trend > 0 ? 'Tendência positiva: as notas recentes estão ' + r.trend + ' valores acima das anteriores.' : r.trend < 0 ? 'As notas recentes estão ' + Math.abs(r.trend) + ' valores abaixo das anteriores: revê as prioridades abaixo.' : 'Notas estáveis entre as fases recentes e as anteriores.') + '</p>';
+    if (r.detailedCount < r.count) h += '<p class="muted rep-note">' + plural(r.count - r.detailedCount, 'fase anterior', 'fases anteriores') + ' a este relatório só ' + (r.count - r.detailedCount === 1 ? 'tem' : 'têm') + ' a nota guardada.</p>';
+    h += '</section>';
+
+    // Where to start
+    h += '<section class="sec"><h2>Por onde começar</h2>';
+    if (!r.priorities.length) {
+      h += '<div class="card"><p>' + (r.detailedCount ? 'Não há dificuldades por resolver nas fases registadas. Faz mais um simulado para confirmar o nível.' : 'Conclui um simulado para receberes recomendações personalizadas.') + '</p></div>';
+    } else {
+      h += '<ol class="rep-prio">';
+      r.priorities.forEach(function (c, i) {
+        var cat = catOf(c.cat), saved = S.errs.filter(function (e) { return e.cat === c.cat; }).length;
+        h += '<li class="card rep-prio-item" style="--c:' + COLORS[cat.tema] + '">';
+        h += '<div class="rep-prio-head"><span class="rep-rank" aria-label="Prioridade ' + (i + 1) + '">' + (i + 1) + '</span><span class="pill" style="--c:' + COLORS[cat.tema] + '">' + cat.tema + '</span><h3>' + esc(cat.nome) + '</h3>' + statusChip(c.status) + '</div>';
+        h += '<p class="muted">Erraste ' + c.wrong + ' de ' + c.n + ' (' + pctTxt(c.rate) + ')' + (c.recentN ? ', ' + pctTxt(c.rateRecent) + ' nas últimas ' + plural(recentN, 'fase', 'fases') : '') + '. Erros em ' + plural(c.phasesWithErr, 'fase', 'fases') + '.</p>';
+        if (c.topConcepts.length) {
+          h += '<ul class="rep-tips">' + c.topConcepts.map(function (cp) { return '<li><b>' + esc(cp.label) + '.</b> ' + esc(cp.tip) + '</li>'; }).join('') + '</ul>';
+        }
+        h += '<div class="row" style="gap:10px;">';
+        h += '<button class="btn primary" data-act="cat" data-id="' + c.cat + '">Treinar este tema</button>';
+        if (saved) h += '<button class="btn ghost" data-act="erros-cat" data-id="' + c.cat + '">Rever ' + plural(saved, 'erro guardado', 'erros guardados') + '</button>';
+        h += '</div></li>';
+      });
+      h += '</ol>';
+    }
+    h += '</section>';
+
+    // Evolution
+    var shown = S.sims.slice(-20), off = S.sims.length - shown.length;
+    h += '<section class="sec"><h2>Evolução do Desempenho</h2><div class="card">';
+    h += '<div class="hist rep-hist" role="img" aria-label="Notas por fase: ' + shown.map(function (p, k) { return 'fase ' + phaseNo(p, off + k) + ', ' + p.nota; }).join('; ') + '">';
+    shown.forEach(function (p, k) {
+      h += '<div class="rep-bar"><span class="mono">' + p.nota + '</span><i style="height:' + Math.max(8, p.nota / 20 * 96) + 'px;background:' + notaCol(p.nota) + ';"></i><span>F' + phaseNo(p, off + k) + '</span></div>';
+    });
+    h += '</div></div>';
+    h += '<div class="rep-cols">';
+    h += '<div class="card"><h3 class="rep-sub">Dificuldades superadas</h3>';
+    h += r.overcome.length ? '<ul class="rep-list">' + r.overcome.map(function (c) { return '<li><b>' + esc(catOf(c.cat).nome) + '</b>: ' + plural(c.earlyWrong, 'erro', 'erros') + ' nas primeiras fases, nenhum nas últimas ' + plural(recentN, 'fase', 'fases') + '.</li>'; }).join('') + '</ul>'
+      : '<p class="muted">Ainda nenhuma. Um tema conta como superado quando tinha erros e deixou de os ter nas fases recentes.</p>';
+    h += '</div><div class="card"><h3 class="rep-sub">Ainda precisam de atenção</h3>';
+    h += r.attention.length ? '<ul class="rep-list">' + r.attention.map(function (c) { return '<li><b>' + esc(catOf(c.cat).nome) + '</b>: ' + pctTxt(c.rateRecent) + ' de erro nas fases recentes' + (c.status === 'worse' ? ', pior do que no início' : '') + '.</li>'; }).join('') + '</ul>'
+      : '<p class="muted">Nada urgente nas fases recentes.</p>';
+    h += '</div></div>';
+    if (r.detailedCount) {
+      h += '<div class="card rep-table-wrap"><table class="rep-table"><caption class="fx-sr">Taxa de erro por tema</caption><thead><tr><th scope="col">Tema</th><th scope="col">Erro total</th><th scope="col">Início → recente</th><th scope="col">Estado</th></tr></thead><tbody>';
+      SIM_PLAN.forEach(function (sp) {
+        var c = r.cats[sp[0]];
+        if (!c) return;
+        h += '<tr><th scope="row">' + esc(catOf(sp[0]).nome) + '</th><td class="mono">' + pctTxt(c.rate) + '</td><td class="mono">' + (c.rateEarly === null ? '–' : pctTxt(c.rateEarly)) + ' → ' + pctTxt(c.rateRecent) + '</td><td>' + statusChip(c.status) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '</section>';
+
+    // Recurring errors and difficulties
+    h += '<section class="sec"><h2>Erros Recorrentes e Dificuldades</h2>';
+    if (r.insights.length) h += '<div class="card"><ul class="rep-list">' + r.insights.map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul></div>';
+    if (r.concepts.length) {
+      h += '<div class="card rep-table-wrap"><table class="rep-table"><caption class="fx-sr">Conceitos com mais erros</caption><thead><tr><th scope="col">Conceito</th><th scope="col">Erros</th><th scope="col">Fases</th><th scope="col">Temas</th></tr></thead><tbody>';
+      r.concepts.slice(0, 12).forEach(function (e) {
+        h += '<tr><th scope="row">' + esc(e.label) + (e.recurring ? ' <span class="rep-status rep-bad">Recorrente</span>' : '') + '</th><td class="mono">' + e.count + '</td><td class="mono">' + e.phaseCount + '</td><td>' + Object.keys(e.cats).map(function (id) { return esc(catOf(id).nome); }).join(', ') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    } else if (r.detailedCount) {
+      h += '<div class="card"><p>Sem erros registados nas fases concluídas.</p></div>';
+    }
+    h += '</section>';
+
+    // History of phases (newest first; details are rendered when opened)
+    h += '<section class="sec"><h2>Histórico das Fases</h2><div class="rep-phases">';
+    for (var i = S.sims.length - 1; i >= 0; i--) {
+      var p = S.sims[i], newest = i === S.sims.length - 1;
+      h += '<details class="card rep-phase" data-phase="' + i + '"' + (newest ? ' open' : '') + '><summary>';
+      h += '<span class="rep-phase-n">Fase ' + phaseNo(p, i) + '</span><span class="muted">' + fmtDate(p.d) + '</span><b class="mono" style="color:' + notaCol(p.nota) + ';">' + p.nota + ' / 20</b>';
+      if (p.by) h += '<span class="muted">' + p.ok + '/' + p.total + ' certas · ' + fmtT(p.secs) + ' · ' + plural(p.wrong.length, 'erro', 'erros') + '</span>';
+      h += '</summary><div class="rep-phase-body">' + (newest ? phaseBodyHTML(i) : '') + '</div></details>';
+    }
+    h += '</div></section>';
     return h;
   }
 
@@ -894,7 +1106,7 @@
   var tick = null;
   function render() {
     if (tick) { clearInterval(tick); tick = null; }
-    app.innerHTML = V.screen === 'home' ? renderHome() : V.screen === 'end' ? renderEnd() : renderQ();
+    app.innerHTML = V.screen === 'home' ? renderHome() : V.screen === 'end' ? renderEnd() : V.screen === 'report' ? renderReport() : renderQ();
     updateNavAvatar();
 
     if (V.screen === 'q' && V.mode === 'sim') {
@@ -933,13 +1145,14 @@
     if (V.mode === 'sim') {
       V.q = V.sim.list[V.sim.i];
     } else if (V.mode === 'erros') {
-      if (!S.errs.length) {
+      var errs = V.cat ? S.errs.filter(function (e) { return e.cat === V.cat; }) : S.errs;
+      if (!errs.length) {
         launchConfetti('grand');
-        toast('Todos os erros foram resolvidos! Parabéns!');
+        toast(V.cat ? 'Já não tens erros guardados neste tema!' : 'Todos os erros foram resolvidos! Parabéns!');
         return home();
       }
-      var pool = S.errs.filter(function (e) { return sig(e) !== (V.q ? sig(V.q) : ''); });
-      var base = GEN.pick(pool.length ? pool : S.errs);
+      var pool = errs.filter(function (e) { return sig(e) !== (V.q ? sig(V.q) : ''); });
+      var base = GEN.pick(pool.length ? pool : errs);
       V.q = JSON.parse(JSON.stringify(base));
       if (V.q.kind === 'mc' && V.q.cat !== 'bug') {
         var right = V.q.opts[V.q.ans];
@@ -963,13 +1176,49 @@
     if (mode === 'sim') {
       var list = [];
       SIM_PLAN.forEach(function (p) { for (var i = 0; i < p[1]; i++) list.push(fresher(p[0])); });
-      V.sim = { list: list, i: 0, res: [], t0: Date.now() };
+      V.sim = { list: list, i: 0, res: [], t0: Date.now(), d: today() };
+      persistSim();
     }
     nextQ();
   }
 
+  // The simulado in progress survives leaving the screen, reloading or closing the tab
+  function simElapsed() { return Math.max(0, Math.round((Date.now() - V.sim.t0) / 1000)); }
+  function persistSim() {
+    if (!V.sim || V.sim.finished) return;
+    S.simCur = { list: V.sim.list, res: V.sim.res.map(function (r) { return { pick: r.pick, ok: r.ok }; }), secs: simElapsed(), d: V.sim.d };
+    save();
+  }
+  function resumeSim() {
+    var c = S.simCur;
+    if (!c) return start('sim');
+    SFX.click();
+    V.mode = 'sim'; V.cat = null; V.streak = 0; V.sess = { n: 0, ok: 0 }; V.q = null; V.done = false;
+    // Time away from the simulado does not count: the clock restarts from the saved duration
+    V.sim = {
+      list: c.list, i: c.res.length, t0: Date.now() - c.secs * 1000, d: c.d,
+      res: c.res.map(function (r, k) { return { q: c.list[k], pick: r.pick, ok: r.ok }; })
+    };
+    if (V.sim.i >= V.sim.list.length) return simEnd();
+    nextQ();
+  }
+  function discardSim() {
+    S.simCur = null;
+    V.sim = null;
+    save();
+  }
+
+  function openReport() {
+    SFX.click();
+    V.screen = 'report';
+    V.mode = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function home() {
     SFX.click();
+    if (V.screen === 'q' && V.mode === 'sim') persistSim();
     V.screen = 'home';
     V.mode = null;
     render();
@@ -985,6 +1234,7 @@
       V.sim.res.push({ q: q, pick: q.opts[i], ok: ok });
     }
     record(q, ok);
+    if (V.mode === 'sim') persistSim();
     render();
   }
 
@@ -996,6 +1246,7 @@
       V.sim.res.push({ q: q, pick: V.order.map(function (id) { return byPiece(q, id).text; }).join('\n'), ok: ok });
     }
     record(q, ok);
+    if (V.mode === 'sim') persistSim();
     render();
   }
 
@@ -1012,6 +1263,7 @@
       V.sim.res.push({ q: V.q, pick: v === 1 ? 'Acertei (100%)' : v === 0.5 ? 'Parcial (50%)' : 'Errei (0%)', ok: v });
     }
     record(V.q, v);
+    if (V.mode === 'sim') persistSim();
     render();
   }
 
@@ -1022,8 +1274,23 @@
     sim.nota = nota;
     sim.secs = Math.round((Date.now() - sim.t0) / 1000);
     V.streak = 0;
-    S.sims.push({ d: today(), nota: nota });
-    if (S.sims.length > 30) S.sims.shift();
+
+    // Each completed simulado is a phase of the cumulative report
+    var before = REPORT.analyze(S.sims);
+    var last = S.sims[S.sims.length - 1];
+    var by = {}, wrong = [];
+    sim.res.forEach(function (r) {
+      var b = by[r.q.cat] || (by[r.q.cat] = [0, 0]);
+      b[0] += r.ok; b[1]++;
+      if (r.ok < 1) wrong.push({ q: r.q, pick: r.pick });
+    });
+    var phase = { n: (last ? last.n || S.sims.length : 0) + 1, d: today(), nota: nota, ok: ok, total: sim.list.length, secs: sim.secs, by: by, wrong: wrong };
+    S.sims.push(phase);
+    if (S.sims.length > MAX_PHASES) S.sims.shift();
+    S.simCur = null;
+    sim.finished = true;
+    sim.phase = phase;
+    sim.reportDiff = REPORT.diff(before, REPORT.analyze(S.sims));
     S.best = Math.max(S.best, nota);
     var bonus = ok * 10 + Math.round(nota * 5);
     checkBadges();
@@ -1056,9 +1323,18 @@
     if (!b || b.getAttribute('aria-disabled') === 'true' || b.disabled) return;
     var a = b.getAttribute('data-act');
     if (a !== 'reset') V.confirmReset = false;
+    if (a !== 'discard-sim') V.confirmDiscard = false;
 
     if (a === 'copy') { copyCode(b); return; }
-    if (a === 'sim' || a === 'mix' || a === 'erros') start(a);
+    if (a === 'sim' && S.simCur) resumeSim();
+    else if (a === 'resume') resumeSim();
+    else if (a === 'discard-sim') {
+      if (V.confirmDiscard) { discardSim(); V.confirmDiscard = false; toast('Simulado em curso descartado.'); } else V.confirmDiscard = true;
+      render();
+    }
+    else if (a === 'report') openReport();
+    else if (a === 'erros-cat') start('erros', b.getAttribute('data-id'));
+    else if (a === 'sim' || a === 'mix' || a === 'erros') start(a);
     else if (a === 'cat') start('cat', b.getAttribute('data-id'));
     else if (a === 'home') home();
     else if (a === 'opt') choose(+b.getAttribute('data-i'));
@@ -1147,6 +1423,18 @@
   document.getElementById('openCustomizerBtnNav').addEventListener('click', function () {
     openCustomizerModal();
   });
+
+  // Report: a phase's wrong answers are only rendered when its <details> is opened
+  app.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.classList || !d.classList.contains('rep-phase') || !d.open) return;
+    var body = d.querySelector('.rep-phase-body');
+    if (body && !body.innerHTML) body.innerHTML = phaseBodyHTML(+d.getAttribute('data-phase'));
+  }, true);
+
+  // Keep the simulado in progress (answers and time) when the tab is hidden or closed
+  document.addEventListener('visibilitychange', function () { if (document.hidden && V.screen === 'q' && V.mode === 'sim') persistSim(); });
+  window.addEventListener('pagehide', function () { if (V.screen === 'q' && V.mode === 'sim') persistSim(); });
 
   app.addEventListener('input', function (e) { if (e.target.id === 'draft') V.draft = e.target.value; });
   app.addEventListener('keydown', function (e) {
