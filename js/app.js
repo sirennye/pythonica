@@ -53,21 +53,55 @@
       }
     };
   }
+  // Persisted state is untrusted (any page on the same origin can write localStorage):
+  // keep only well-formed values so nothing unexpected reaches the HTML or crashes render()
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  var ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+  function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function strList(v) { return Array.isArray(v) && v.every(function (x) { return typeof x === 'string'; }); }
+  function validQ(q) {
+    if (!isObj(q) || !GEN.byId(q.cat) || typeof q.prompt !== 'string' || typeof q.why !== 'string') return false;
+    if (q.code !== undefined && !strList(q.code)) return false;
+    if (q.kind === 'mc') return strList(q.opts) && q.opts.length > 0 && q.ans === Math.floor(q.ans) && q.ans >= 0 && q.ans < q.opts.length;
+    if (q.kind === 'order') {
+      return Array.isArray(q.pieces) && q.pieces.every(function (x) { return isObj(x) && ID_RE.test(x.id) && typeof x.text === 'string'; }) &&
+        strList(q.solution) && q.solution.every(function (x) { return ID_RE.test(x); }) && strList(q.sol);
+    }
+    if (q.kind === 'self') return strList(q.sol);
+    return false;
+  }
+  function sanitize(o) {
+    var f = fresh();
+    if (!isObj(o)) return f;
+    ['xp', 'total', 'right', 'best', 'fixed', 'maxStreak'].forEach(function (k) { f[k] = num(o[k], f[k]); });
+    if (isObj(o.day)) f.day = { last: DATE_RE.test(o.day.last) ? o.day.last : '', run: num(o.day.run, 0), top: num(o.day.top, 0) };
+    if (Array.isArray(o.sims)) {
+      f.sims = o.sims.filter(function (x) { return isObj(x) && DATE_RE.test(x.d); }).map(function (x) { return { d: x.d, nota: num(x.nota, 0) }; }).slice(-30);
+    }
+    if (Array.isArray(o.errs)) f.errs = o.errs.filter(validQ).slice(0, 60);
+    if (isObj(o.cat)) {
+      for (var id in o.cat) {
+        var c = o.cat[id];
+        if (!GEN.byId(id) || !isObj(c)) continue;
+        f.cat[id] = { n: num(c.n, 0), ok: num(c.ok, 0), rec: Array.isArray(c.rec) ? c.rec.map(function (v) { return num(v, 0); }).slice(-10) : [] };
+      }
+    }
+    if (isObj(o.badges)) for (var b in o.badges) if (ID_RE.test(b) && DATE_RE.test(o.badges[b])) f.badges[b] = o.badges[b];
+    if (isObj(o.avatar)) {
+      var a = o.avatar;
+      if (ID_RE.test(a.base)) f.avatar.base = a.base;
+      if (ID_RE.test(a.hat)) f.avatar.hat = a.hat;
+      if (ID_RE.test(a.aura)) f.avatar.aura = a.aura;
+      if (/^#[0-9A-Fa-f]{6}$/.test(a.color)) f.avatar.color = a.color;
+      if (typeof a.name === 'string' && a.name) f.avatar.name = a.name.slice(0, 40);
+    }
+    return f;
+  }
   function load() {
     try {
       var r = localStorage.getItem(KEY);
-      if (r) {
-        var o = JSON.parse(r);
-        var f = fresh();
-        for (var k in f) if (o[k] === undefined) o[k] = f[k];
-        if (!o.avatar) o.avatar = f.avatar;
-        if (!o.avatar.base) o.avatar.base = 'coder';
-        if (!o.avatar.hat) o.avatar.hat = 'headphones';
-        if (!o.avatar.aura) o.avatar.aura = 'sparkles';
-        if (!o.avatar.color) o.avatar.color = '#4F46E5';
-        if (!o.avatar.name) o.avatar.name = 'Dev Pitónico';
-        return o;
-      }
+      if (r) return sanitize(JSON.parse(r));
     } catch (e) {}
     return fresh();
   }
@@ -128,11 +162,10 @@
     return out;
   }
   function codeHTML(lines) {
-    var raw = lines.join('\n');
     return '<div class="code-container">' +
       '<div class="code-header">' +
         '<div class="code-dots"><span class="code-dot red"></span><span class="code-dot yellow"></span><span class="code-dot green"></span></div>' +
-        '<button class="copy-btn" onclick="navigator.clipboard.writeText(' + JSON.stringify(raw) + '); this.textContent=\'Copiado!\'; var self=this; setTimeout(function(){ self.textContent=\'Copiar\'; }, 1500)">Copiar</button>' +
+        '<button class="copy-btn" type="button" data-act="copy">Copiar</button>' +
       '</div>' +
       '<div class="code" role="group" aria-label="Código Python">' +
       lines.map(function (l, i) {
@@ -183,8 +216,7 @@
       if (!S.badges[b[0]] && b[3]()) {
         S.badges[b[0]] = today();
         var tier = tierOf(b[0]);
-        SFX.achievement();
-        FX.celebrate({ kind: 'trophy', title: b[1], subtitle: b[2], tier: tier, iconHTML: PIXEL_ASSETS.renderTrophy(tier, 96) });
+        FX.celebrate({ kind: 'trophy', title: b[1], subtitle: b[2], tier: tier, iconHTML: PIXEL_ASSETS.renderTrophy(tier, 96), sound: SFX.achievement });
       }
     });
   }
@@ -193,6 +225,8 @@
   var pendingFx = [];
   function afterRender(fn) { pendingFx.push(fn); }
   function fxOrigin() { return document.querySelector('.opt.right, .fb, .selfgrade, .grade'); }
+  // Streak length to show alongside the XP of the current answer
+  var comboTag = 0;
 
   function touchDay() {
     var t = today(); if (S.day.last === t) return;
@@ -206,12 +240,18 @@
     if (!n) return;
     var before = level(S.xp);
     S.xp += n;
-    if (FX.canAnimate()) afterRender(function () { var o = fxOrigin(); if (o) FX.floatFrom(o, '+' + n + ' XP', 'xp'); else toast('+' + n + ' XP', 'xp'); });
-    else toast('+' + n + ' XP', 'xp');
+    var msg = (comboTag ? 'COMBO x' + comboTag + ' ' : '') + '+' + n + ' XP';
+    var variant = comboTag ? 'combo' : 'xp';
+    comboTag = 0;
+    afterRender(function () {
+      // The float is decorative: screen readers still get the (visually hidden) toast.
+      // Without a float (reduced motion, card on screen, origin scrolled away) the toast is shown.
+      var floated = !FX.isCelebrating() && FX.floatFrom(fxOrigin(), msg, variant);
+      toast(msg, floated ? 'xp xp-sr' : 'xp');
+    });
     var after = level(S.xp);
     if (after > before) {
-      SFX.levelUp();
-      FX.celebrate({ kind: 'level', title: 'Nível ' + (after + 1), subtitle: LEVELS[after][1], iconHTML: PIXEL_ASSETS.renderLevelIcon(after, 80) });
+      FX.celebrate({ kind: 'level', title: 'Nível ' + (after + 1), subtitle: LEVELS[after][1], iconHTML: PIXEL_ASSETS.renderLevelIcon(after, 80), sound: SFX.levelUp });
       updateNavAvatar();
     }
   }
@@ -229,19 +269,17 @@
       S.maxStreak = Math.max(S.maxStreak, V.streak);
       var combo = V.streak;
       if (combo >= 3) {
+        if (!silent) comboTag = combo;
         SFX.streak(combo);
-        afterRender(function () {
-          launchConfetti('streak', fxOrigin());
-          setTimeout(function () { var o = fxOrigin(); if (o) FX.floatFrom(o, 'COMBO x' + combo, 'combo'); }, 280);
-        });
+        afterRender(function () { if (!FX.isCelebrating()) launchConfetti('streak', fxOrigin()); });
       } else {
         SFX.correct();
-        afterRender(function () { launchConfetti('single', fxOrigin()); FX.flash('good'); });
+        afterRender(function () { if (FX.isCelebrating()) return; launchConfetti('single', fxOrigin()); FX.flash('good'); });
       }
     } else {
       V.streak = 0;
       SFX.wrong();
-      if (val === 0) afterRender(function () { FX.shake(); FX.flash('bad'); });
+      if (val === 0) afterRender(function () { if (FX.isCelebrating()) return; FX.shake(); FX.flash('bad'); });
     }
 
     if (!silent) addXP(val === 1 ? 10 + Math.min(10, 2 * Math.max(0, V.streak - 2)) : val > 0 ? 5 : 0);
@@ -267,7 +305,7 @@
     d.className = 'toast' + (cls ? ' ' + cls : '');
     d.textContent = msg;
     box.appendChild(d);
-    setTimeout(function () { d.remove(); }, cls === 'xp' ? 1400 : 3000);
+    setTimeout(function () { d.remove(); }, /\bxp\b/.test(cls || '') ? 1400 : 3000);
   }
 
   function daysLeft() {
@@ -994,18 +1032,32 @@
     save();
     sim.bonus = bonus;
     V.screen = 'end';
-    if (nota >= 14) launchConfetti('grand');
+    if (nota >= 14 && !FX.isCelebrating()) launchConfetti('grand');
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  // Copies a code block's text (rebuilt from the rendered lines, never from HTML)
+  function copyCode(btn) {
+    var box = btn.closest('.code-container');
+    if (!box) return;
+    var txt = Array.prototype.map.call(box.querySelectorAll('.lcode'), function (l) { return l.textContent; }).join('\n');
+    var done = function () {
+      btn.textContent = 'Copiado!';
+      setTimeout(function () { btn.textContent = 'Copiar'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () {});
+  }
+
   // Event Delegations
   document.addEventListener('click', function (e) {
+    if (FX.isCelebrating()) return; // a celebration card is on top
     var b = e.target.closest('[data-act]');
     if (!b || b.getAttribute('aria-disabled') === 'true' || b.disabled) return;
     var a = b.getAttribute('data-act');
     if (a !== 'reset') V.confirmReset = false;
 
+    if (a === 'copy') { copyCode(b); return; }
     if (a === 'sim' || a === 'mix' || a === 'erros') start(a);
     else if (a === 'cat') start('cat', b.getAttribute('data-id'));
     else if (a === 'home') home();
@@ -1113,6 +1165,7 @@
       return;
     }
     if (V.screen !== 'q' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (FX.isCelebrating()) return; // a celebration card owns the keyboard
     if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
     var q = V.q;
     if (!V.done && q.kind === 'mc' && /^[1-9]$/.test(e.key)) {

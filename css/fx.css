@@ -12,7 +12,8 @@
   image-rendering: pixelated;
 }
 
-.fx-sr {
+.fx-sr,
+.fx-sr-text {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -117,6 +118,9 @@
   --fx-accent-dark: #312E81;
   --fx-plate: #E0E7FF;
 }
+.fx-cele.fx-tier-gold {
+  --fx-accent-ink: #1C1626; /* white on #D97706 is only 3.2:1 */
+}
 .fx-cele.fx-tier-silver {
   --ray-a: #94A3B8;
   --ray-b: #CBD5E1;
@@ -145,7 +149,7 @@
 /* Moldura pixel: sombras nos 4 lados deixam os cantos em degrau */
 .fx-cele-card {
   position: relative;
-  width: min(92vw, 360px);
+  width: min(100% - 8px, 360px);
   margin: 0 4px;
   padding: 32px 24px 20px;
   background: var(--surface);
@@ -162,6 +166,7 @@
     8px 8px 0 0 var(--fx-drop);
   animation: fxCardIn 360ms steps(1, end) both;
 }
+.fx-cele-card:focus { outline: none; }
 @keyframes fxCardIn {
   0% { scale: 0.5; }
   25% { scale: 0.75; }
@@ -189,7 +194,6 @@
   font-family: 'Press Start 2P', ui-monospace, monospace;
   font-size: 8px;
   line-height: 1.5;
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -263,9 +267,10 @@
   70% { scale: 0.92; }
   100% { scale: 1; }
 }
+/* Bobs with top (not translate) so the sprite never lands on a fractional, blurred layer */
 @keyframes fxBob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -4px; }
+  0%, 100% { top: 0; }
+  50% { top: -4px; }
 }
 
 /* Brilhos a cintilar à volta do ícone */
@@ -309,16 +314,18 @@
 }
 .fx-cele-hint {
   margin-top: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   font-family: 'Press Start 2P', ui-monospace, monospace;
   font-size: 8px;
-  line-height: 1;
+  line-height: 2;
+  text-wrap: balance;
   text-transform: uppercase;
   color: var(--muted);
 }
 .fx-cele-caret {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 8px;
   background: var(--fx-accent);
   width: 6px;
   height: 10px;

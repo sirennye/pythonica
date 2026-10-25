@@ -34,6 +34,7 @@ var FX = (function () {
   function canAnimate() {
     return !reduced() && !document.hidden;
   }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -69,6 +70,7 @@ var FX = (function () {
   // ---------- canvas ----------
   function sizeCanvas() {
     if (!canvas) return;
+    if (!running && !parts.length && !canvas.width) return; // idle and released
     dpr = Math.max(1, window.devicePixelRatio || 1);
     vw = window.innerWidth || document.documentElement.clientWidth;
     vh = window.innerHeight || document.documentElement.clientHeight;
@@ -79,7 +81,10 @@ var FX = (function () {
     ctx.imageSmoothingEnabled = false;
   }
   function ensureCanvas() {
-    if (ctx) return true;
+    if (ctx) {
+      if (!canvas.width) { canvas.width = 1; sizeCanvas(); }
+      return true;
+    }
     if (canvasBroken || !document.body) return false;
     try {
       canvas = document.createElement('canvas');
@@ -199,7 +204,9 @@ var FX = (function () {
       window.requestAnimationFrame(tick);
     } else {
       running = false;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Release the full-screen bitmap until the next effect
+      canvas.width = 0;
+      canvas.height = 0;
     }
   }
 
@@ -335,8 +342,9 @@ var FX = (function () {
 
   function floatFrom(el, text, variant) {
     var c = centreOf(el);
-    if (!c) return;
+    if (!c || !canAnimate() || !document.body) return false;
     floatText(text, c.x, c.rect.top + Math.min(24, c.rect.height / 2), variant);
+    return true;
   }
 
   function flash(kind) {
@@ -361,6 +369,40 @@ var FX = (function () {
 
   // ---------- public: celebrate overlay ----------
   var queue = [], current = null, live = null;
+  var busy = false, prevFocus = null, titleSeq = 0;
+
+  // While any card is visible or queued, keys never reach the page underneath
+  function onSeqKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    e.stopPropagation();
+    if (/^F\d+$/.test(k)) return; // leave browser keys (F5, F11...) alone
+    e.preventDefault();
+    if (current && !current.closing && Date.now() - current.shownAt > 300 &&
+        (k === 'Enter' || k === 'Escape' || k === ' ' || k === 'Spacebar')) current.close();
+  }
+  // The page behind the dialog is inert, so screen-reader browse mode cannot activate it either
+  function setPageInert(on) {
+    var els = document.querySelectorAll('.wrap, #modalContainer, .bg-scene');
+    for (var i = 0; i < els.length; i++) {
+      if (on) els[i].setAttribute('inert', '');
+      else els[i].removeAttribute('inert');
+    }
+  }
+  function endSequence() {
+    busy = false;
+    window.removeEventListener('keydown', onSeqKey, true);
+    setPageInert(false);
+    var f = prevFocus;
+    prevFocus = null;
+    var target = f && f !== document.body && document.contains(f) ? f : document.getElementById('nextbtn');
+    if (!target) {
+      // e.g. the results screen: land on the heading, not on a button a stray Enter would press
+      target = document.querySelector('#app h1, #app h2');
+      if (target) target.setAttribute('tabindex', '-1');
+    }
+    if (target && target.focus) { try { target.focus({ preventScroll: true }); } catch (e) {} }
+  }
 
   function ensureLive() {
     if (live || !document.body) return live;
@@ -405,6 +447,12 @@ var FX = (function () {
       return;
     }
     var o = queue.shift();
+    if (!busy) {
+      busy = true;
+      prevFocus = document.activeElement; // before inert blurs it
+      window.addEventListener('keydown', onSeqKey, true);
+      setPageInert(true);
+    }
     var kind = o.kind === 'trophy' ? 'trophy' : 'level';
     var tier = o.tier === 'silver' || o.tier === 'bronze' || o.tier === 'gold' ? o.tier : (kind === 'trophy' ? 'gold' : 'level');
     var eyebrow = o.eyebrow || (kind === 'trophy' ? 'Conquista desbloqueada' : 'Subiste de nível!');
@@ -412,17 +460,23 @@ var FX = (function () {
 
     var root = document.createElement('div');
     root.className = 'fx-cele fx-cele--' + kind + ' fx-tier-' + tier + (still ? ' is-still' : '');
-    root.setAttribute('aria-hidden', 'true');
 
     var card = document.createElement('div');
     card.className = 'fx-cele-card';
+    var tid = 'fx-cele-title-' + (++titleSeq);
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', tid);
+    card.setAttribute('tabindex', '-1');
 
     var tag = document.createElement('div');
     tag.className = 'fx-cele-eyebrow';
+    tag.setAttribute('aria-hidden', 'true'); // read as part of the title
     tag.textContent = eyebrow;
 
     var stage = document.createElement('div');
     stage.className = 'fx-cele-stage';
+    stage.setAttribute('aria-hidden', 'true');
     var sparkColors = tier === 'silver' ? ['#E2E8F0', '#A5B4FC', '#F8FAFC', '#CBD5E1'] : tier === 'level' ? ['#A5B4FC', '#38BDF8', '#FDE047', '#818CF8'] : ['#FDE047', '#FBBF24', '#FFFFFF', '#F59E0B'];
     var sp = '';
     for (var i = 0; i < 6; i++) sp += '<i class="fx-spark fx-spark--' + (i + 1) + '">' + sparkleSVG(sparkColors[i % sparkColors.length]) + '</i>';
@@ -431,7 +485,8 @@ var FX = (function () {
 
     var title = document.createElement('div');
     title.className = 'fx-cele-title';
-    title.textContent = o.title || '';
+    title.id = tid;
+    title.innerHTML = '<span class="fx-sr-text">' + esc(eyebrow) + ': </span>' + esc(o.title || '');
 
     card.appendChild(tag);
     card.appendChild(stage);
@@ -440,42 +495,37 @@ var FX = (function () {
       var sub = document.createElement('p');
       sub.className = 'fx-cele-sub';
       sub.textContent = o.subtitle;
+      sub.id = tid + '-sub';
+      card.setAttribute('aria-describedby', sub.id);
       card.appendChild(sub);
     }
     var hint = document.createElement('div');
     hint.className = 'fx-cele-hint';
-    hint.innerHTML = '<span class="fx-cele-caret"></span>Carrega para continuar';
+    hint.innerHTML = '<span class="fx-cele-caret" aria-hidden="true"></span>Carrega ou prime Enter para continuar';
     card.appendChild(hint);
     var timer = document.createElement('div');
     timer.className = 'fx-cele-timer';
+    timer.setAttribute('aria-hidden', 'true');
     timer.innerHTML = '<i></i>';
     card.appendChild(timer);
 
     root.appendChild(card);
     document.body.appendChild(root);
 
-    var lr = ensureLive();
-    if (lr) {
-      lr.textContent = '';
-      setTimeout(function () {
-        lr.textContent = eyebrow + ': ' + (o.title || '') + (o.subtitle ? '. ' + o.subtitle : '');
-      }, 60);
-    }
+    var old = document.querySelectorAll('.fx-float');
+    for (var j = 0; j < old.length; j++) old[j].parentNode.removeChild(old[j]);
 
-    var shownAt = Date.now();
-    var cur = { root: root, closing: false, timer: 0, onKey: null };
+    var cur = { root: root, closing: false, timer: 0, shownAt: Date.now() };
     current = cur;
 
-    cur.onKey = function (e) {
-      var k = e.key;
-      if (k === 'Enter' || k === 'Escape' || k === ' ' || k === 'Spacebar') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (Date.now() - shownAt > 300) close();
-      }
-    };
-    window.addEventListener('keydown', cur.onKey, true);
-    root.addEventListener('click', function () { close(); });
+    // Move focus into the dialog after the app has finished re-rendering
+    setTimeout(function () {
+      if (current !== cur || cur.closing) return;
+      try { card.focus({ preventScroll: true }); } catch (e) {}
+    }, 0);
+    if (typeof o.sound === 'function') { try { o.sound(); } catch (e) {} }
+
+    root.addEventListener('click', function () { if (Date.now() - cur.shownAt > 300) close(); });
     cur.timer = setTimeout(close, still ? CELE_MS + 1500 : CELE_MS);
 
     if (!still) setTimeout(function () { fireworks({ sides: true }); }, 120);
@@ -484,11 +534,11 @@ var FX = (function () {
       if (cur.closing) return;
       cur.closing = true;
       clearTimeout(cur.timer);
-      window.removeEventListener('keydown', cur.onKey, true);
       var gone = function () {
         if (root.parentNode) root.parentNode.removeChild(root);
         if (current === cur) current = null;
-        setTimeout(showNext, 120);
+        if (queue.length) setTimeout(showNext, 120);
+        else endSequence();
       };
       if (reduced()) { gone(); return; }
       root.classList.add('is-out');
@@ -534,7 +584,7 @@ var FX = (function () {
     shake: shake,
     celebrate: celebrate,
     dismiss: dismiss,
-    isCelebrating: function () { return !!current; },
+    isCelebrating: function () { return !!current || busy || queue.length > 0; },
     launchConfetti: launch
   };
 })();

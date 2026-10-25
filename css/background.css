@@ -140,6 +140,11 @@
   will-change: opacity;
 }
 
+/* Between phone and wide layouts the margin is too narrow: the orb would sit on the mascot banner */
+@media (min-width: 541px) and (max-width: 1150px) {
+  .bg-orb { display: none; }
+}
+
 @media (max-width: 600px) {
   .bg-orb {
     top: 72px;

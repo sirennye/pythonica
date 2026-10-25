@@ -143,7 +143,7 @@ var PIXEL_ASSETS = (function () {
     var base = cfg.base || 'coder';
     var hat = cfg.hat || 'headphones';
     var aura = cfg.aura || 'none';
-    var col = cfg.color || '#4F46E5';
+    var col = /^#[0-9A-Fa-f]{6}$/.test(cfg.color) ? cfg.color : '#4F46E5'; // never raw input inside fill="..."
     var colLight = mix(col, '#FFFFFF', 0.35);
     var colDark = mix(col, '#000000', 0.35);
 

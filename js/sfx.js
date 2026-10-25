@@ -156,7 +156,8 @@ var SFX = (function () {
   }
 
   // Shared guard: enabled, throttle identical calls, cap voices, never throw
-  function play(key, voices, fn) {
+  // priority sounds (celebration jingles) skip the voice cap so they are never dropped
+  function play(key, voices, fn, priority) {
     if (!enabled) return;
     try {
       var now = Date.now();
@@ -164,7 +165,7 @@ var SFX = (function () {
       lastCall[key] = now;
       var c = getCtx();
       if (!c || c.state === 'closed') return;
-      if (activeVoices() + voices > MAX_VOICES) return;
+      if (!priority && activeVoices() + voices > MAX_VOICES) return;
       fn(c.currentTime + 0.01);
     } catch (e) {}
   }
@@ -205,7 +206,7 @@ var SFX = (function () {
       play('streak' + shift, 6, function (t) { sparkle(t, shift, true); });
     },
     levelUp: function () {
-      play('levelUp', 14, function (t) {
+      play('levelUp', 16, function (t) {
         var lead = [67, 72, 76, 79];
         for (var i = 0; i < lead.length; i++) {
           tone(t, { m: lead[i], t: i * 0.07, d: 0.08, w: 'p25', v: 0.42 });
@@ -219,7 +220,7 @@ var SFX = (function () {
         tone(t, { m: 55, t: 0.3, d: 0.16, w: 'triangle', v: 0.55 });
         tone(t, { m: 60, t: 0.48, d: 0.36, w: 'triangle', v: 0.6, hold: 0.45 });
         noise(t, { t: 0.48, d: 0.12, v: 0.2, type: 'highpass', f: 5000 });
-      });
+      }, true);
     },
     click: function () {
       play('click', 1, function (t) {
@@ -238,7 +239,7 @@ var SFX = (function () {
       });
     },
     achievement: function () {
-      play('achievement', 16, function (t) {
+      play('achievement', 20, function (t) {
         // Victory-style rhythm: three pickups, a held note, then a rising cadence
         var mel = [[84, 0, 0.08], [84, 0.1, 0.08], [84, 0.2, 0.08], [84, 0.3, 0.24], [80, 0.6, 0.12], [82, 0.75, 0.12], [84, 0.9, 0.36]];
         for (var i = 0; i < mel.length; i++) {
@@ -252,7 +253,7 @@ var SFX = (function () {
         tone(t, { m: 48, t: 0.9, d: 0.36, w: 'triangle', v: 0.6, hold: 0.45 });
         noise(t, { t: 0.3, d: 0.06, v: 0.2, type: 'highpass', f: 5000 });
         noise(t, { t: 0.9, d: 0.14, v: 0.22, type: 'highpass', f: 5000 });
-      });
+      }, true);
     },
     combo: function (n) {
       var step = clamp(typeof n === 'number' && n > 0 ? Math.floor(n) : 1, 1, 16);
