@@ -1473,6 +1473,13 @@ textarea:focus {
 p.rep-good, p.rep-bad { display: flex; align-items: center; gap: 8px; }
 p.rep-good { color: var(--ok); }
 p.rep-bad { color: var(--bad); }
+/* Light theme: the brand green/red/gold are too light for small text on pale backgrounds */
+:root:not([data-theme="dark"]) p.rep-good,
+:root:not([data-theme="dark"]) .rep-status.rep-ok { color: #047857; }
+:root:not([data-theme="dark"]) p.rep-bad,
+:root:not([data-theme="dark"]) .rep-status.rep-bad { color: #B91C1C; }
+:root:not([data-theme="dark"]) .rep-status.rep-gold { color: #92400E; }
+.rep-status.rep-muted { color: var(--ink2); }
 .rep-update { display: flex; flex-direction: column; gap: 10px; }
 
 .rep-prio { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -1492,9 +1499,9 @@ p.rep-bad { color: var(--bad); }
   flex-shrink: 0;
   font-family: 'Press Start 2P', ui-monospace, monospace;
   font-size: 16px;
-  color: #FFFFFF;
-  background: var(--c);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000);
+  color: var(--bg);
+  background: var(--ink);
+  box-shadow: 0 4px 0 var(--c);
 }
 .rep-tips, .rep-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; }
 .rep-concepts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1530,6 +1537,7 @@ p.rep-bad { color: var(--bad); }
 .rep-table thead th { font-size: 12.5px; font-weight: 800; color: var(--muted); }
 .rep-table tbody th { font-weight: 700; }
 .rep-table tr:last-child th, .rep-table tr:last-child td { border-bottom: 0; }
+.rep-table td.mono { white-space: nowrap; }
 
 .rep-phases { display: flex; flex-direction: column; gap: 12px; }
 .rep-phase { padding: 0; }
@@ -1571,6 +1579,8 @@ p.rep-bad { color: var(--bad); }
   .rep-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rep-cols { grid-template-columns: 1fr; }
   .rep-phase > summary, .rep-phase-body { padding-left: 16px; padding-right: 16px; }
+  .rep-table { font-size: 13.5px; }
+  .rep-table th, .rep-table td { padding: 8px 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::after, ::before { animation: none !important; transition: none !important; }
