@@ -9,3 +9,5 @@ tools/pixel/out/
 node_modules/
 .vscode/
 .idea/
+.vercel/
+.vercel

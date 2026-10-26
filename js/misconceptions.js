@@ -34,7 +34,7 @@ var MISC = (function () {
   C('typeerr', 'tipos', 2, ['type', 'conv'], 'Mistura de tipos (TypeError)', 'Python não converte tipos sozinho: str + int dá erro. Identifica os tipos de cada operando.');
   C('concat', 'tipos', 2, ['type'], 'Concatenação com +', 'Com strings e tuplos, + junta; não soma.');
   // cond
-  C('ifelif', 'cond', 1, ['bool'], 'if / elif / else', 'Só o primeiro ramo verdadeiro é executado: percorre as condições pela ordem.');
+  C('ifelif', 'cond', 1, ['atrib'], 'if / elif / else', 'Só o primeiro ramo verdadeiro é executado: percorre as condições pela ordem.');
   C('while', 'cond', 2, ['ifelif', 'augassign'], 'Ciclos while e condição de paragem', 'Traça o valor da variável de controlo em cada volta e verifica quando a condição falha.');
   C('breakcont', 'cond', 2, ['while'], 'break e continue', 'break sai do ciclo; continue salta só o resto da volta atual.');
   // range
@@ -111,13 +111,13 @@ var MISC = (function () {
     'Achas que decompor e abstrair são a mesma coisa.',
     'Decompor é partir o problema em subproblemas; abstrair é ficar só com a informação relevante; reconhecer padrões é ver que problemas diferentes têm a mesma estrutura.',
     'Num programa de notas, separar «ler as notas», «calcular a média» e «mostrar o resultado» é decompor; ignorar o nome do aluno para calcular a média é abstrair.',
-    'Num exercício da última aula, aponta um passo de decomposição e um de abstração.',
+    'Para calcular a área de um terreno retangular usas só o comprimento e a largura e ignoras a cor da vedação: isso é decompor ou abstrair?',
     [], 'Materiais teóricos da UC (pensamento computacional)');
   T('TE-2', 'teoria', 'interp', 'inf', 'Python compilado para código máquina',
     'Achas que o Python é traduzido para código máquina antes de correr, como o C.',
     'O Python é interpretado: o interpretador verifica a sintaxe e depois executa as instruções uma a uma, parando no primeiro erro de execução.',
     'Por isso, um programa com um `NameError` na linha 3 mostra o que as linhas 1 e 2 imprimiram antes de parar.',
-    'Explica por palavras tuas porque um `SyntaxError` impede o programa todo, mas um `TypeError` só o para a meio.',
+    'Um ficheiro tem `print(1)` na linha 1 e `print(\'a\' + 1)` na linha 2: o `1` aparece antes do erro? E se a linha 2 fosse `print(1` sem fechar?',
     ['ER-3'], 'Materiais teóricos da UC; ' + DOC + ' (modelo de execução)');
   T('TE-3', 'teoria', 'objeto', 'inf', '== e is confundidos',
     'Achas que `==` e `is` fazem a mesma comparação.',
@@ -147,7 +147,7 @@ var MISC = (function () {
     'Achas que testar uma condição, como `if x > 0:`, altera o valor de `x`.',
     'Só as atribuições (as instruções destrutivas) mudam o valor das variáveis; `if`, `while` e `for` apenas controlam que instruções correm.',
     '`x = 5; print(x > 0, x)` imprime `True 5`: a comparação produz um booleano novo e `x` continua a valer 5.',
-    'Num programa curto, marca as linhas que mudam o estado e as que só decidem o fluxo.',
+    'Em `x = 5`, depois `if x > 3:` e, no bloco, `y = x * 2`, qual das três linhas não muda nenhuma variável? Quanto valem `x` e `y` no fim?',
     ['VA-1'], 'Materiais teóricos da UC (instruções destrutivas e de controlo)');
 
   // ---- expr ----
@@ -357,7 +357,7 @@ var MISC = (function () {
     'Achas que `break` sai de todos os ciclos, da função ou do `if` onde está.',
     '`break` termina apenas o ciclo mais interno que o contém; o programa continua na linha a seguir a esse ciclo.',
     'Com `for i in range(2):` e, lá dentro, `for j in range(3):` com `if j == 1: break` antes de `print(i, j)`, aparecem `0 0` e `1 0`: o ciclo de fora continua.',
-    'Num ciclo dentro de outro, em que linha continua a execução logo a seguir a um `break`?',
+    'Em `for i in range(3):` com `while True: break` lá dentro e `print(i)` depois do `while`, ainda dentro do `for`, que números aparecem?',
     ['WH-5', 'TE-6'], DOC + ' (break e continue)');
   T('WH-5', 'cond', 'breakcont', 'doc', 'continue termina o ciclo',
     'Achas que `continue` termina o ciclo, ou recomeça o corpo sem voltar a testar a condição.',
@@ -443,13 +443,13 @@ var MISC = (function () {
     ['ST-1'], DOC + ' (índices negativos)');
   T('ST-3', 'str', 'slice', 'doc', 'Fim da fatia incluído',
     'Achas que, em `s[a:b]`, o carácter da posição `b` entra na fatia.',
-    'A fatia `s[a:b]` começa em `a` e para antes de `b`, tal como o `range`: dentro dos limites da string, tem `b - a` caracteres.',
+    'A fatia `s[a:b]` começa em `a` e para antes de `b`, tal como o `range`: dentro dos limites da string e quando `a <= b`, tem `b - a` caracteres.',
     '`\'Python\'[1:4]` dá `\'yth\'`; para chegar ao `o` é preciso escrever `\'Python\'[1:5]`.',
     'Que fatia de `\'programa\'` produz `\'gra\'`?',
     ['RG-1', 'ST-4', 'MO-3'], DOC + ' (fatias)');
   T('ST-4', 'str', 'slice', 'doc', 'Fatia fora dos limites dá erro',
     'Achas que uma fatia que passa o fim da string dá `IndexError`.',
-    'As fatias ajustam-se sozinhas aos limites e nunca dão erro; só o acesso a um índice isolado fora dos limites dá `IndexError`.',
+    'Numa fatia, os limites fora da string ajustam-se sozinhos e não dão erro; só o acesso a um índice isolado fora dos limites dá `IndexError`. O passo é que não pode ser 0: `\'abc\'[::0]` dá `ValueError`.',
     '`\'abc\'[1:100]` dá `\'bc\'` e `\'abc\'[5:]` dá `\'\'`, mas `\'abc\'[5]` dá `IndexError`.',
     'Quanto dá `\'abc\'[-10:2]`?',
     ['ST-3', 'ST-1'], DOC + ' (fatias)');
@@ -499,7 +499,7 @@ var MISC = (function () {
     ['TU-2', 'TU-4'], DOC + ' (tutorial: tuplos e sequências)');
   T('TU-2', 'tup', 'tup1', 'doc', 'Sem parênteses não há tuplo',
     'Achas que sem parênteses não há tuplo.',
-    'Valores separados por vírgulas formam um tuplo, com ou sem parênteses; os parênteses só são obrigatórios no tuplo vazio `()`.',
+    'Valores separados por vírgulas formam um tuplo, com ou sem parênteses; os parênteses só são obrigatórios no tuplo vazio `()` e quando o tuplo está dentro de uma expressão maior, como o argumento de uma chamada.',
     '`t = 1, 2, 3; print(t)` imprime `(1, 2, 3)` e `x = 4,; print(type(x))` imprime `<class \'tuple\'>`.',
     'O que imprime `print(1, 2)` comparado com `print((1, 2))`?',
     ['TU-1', 'TU-7'], DOC + ' (tutorial: tuplos e sequências)');
@@ -537,7 +537,7 @@ var MISC = (function () {
     'Achas que `a = b` seguido de `b = a` troca os valores das duas variáveis.',
     'Depois de `a = b`, o valor antigo de `a` perdeu-se; troca-se com uma variável auxiliar ou com `a, b = b, a`.',
     '`a = 1; b = 2; a = b; b = a; print(a, b)` imprime `2 2`, e `a = 1; b = 2; a, b = b, a; print(a, b)` imprime `2 1`.',
-    'Faz a tabela de variáveis da troca com `aux = a; a = b; b = aux`.',
+    'Com `a = 3` e `b = 8`, quanto valem `a` e `b` depois de `aux = a; a = b; b = aux`?',
     ['VA-2', 'TU-6'], 'Estudo croata com alunos de Python (troca de valores); Sorva 2012');
 
   // ---- func ----
@@ -557,13 +557,13 @@ var MISC = (function () {
     'Achas que, depois de um `return`, a função continua a correr as linhas seguintes.',
     'O `return` termina a função nesse instante; nada do que vem a seguir no corpo chega a correr.',
     'Com `def f():` e, no corpo, `return 1` seguido de `print(\'depois\')`, a linha `print(f())` mostra só `1`.',
-    'Numa função com dois `return` seguidos, qual deles chega a devolver?',
+    'Se o corpo de `f` for `return 1` seguido de `return 2`, quanto vale `f() + f()`?',
     ['FN-7', 'FN-4'], PMC + ' (DeferredReturn)');
   T('FN-4', 'func', 'ret-fim', 'lit', 'return sai de várias funções',
     'Achas que um `return` dentro de uma função chamada por outra termina as duas.',
     'O `return` só termina a função onde está e entrega o valor a quem a chamou, que continua a correr.',
     'Se `g` faz `return 1` e `f` faz `x = g()` seguido de `return x + 1`, então `f()` devolve 2.',
-    'Segue as chamadas de `f()` com o dedo: em que linha retomas depois de `g` terminar?',
+    'Com `def g(n): return n * 2` e `def f(n): return g(n) + 1`, que dois números mostra `print(f(3), g(3))`?',
     ['FN-3', 'FN-5'], PMC + ' (ReturnUnwindsMultipleFrames)');
   T('FN-5', 'func', 'func-def', 'lit', 'f(g(x)) chama f primeiro',
     'Achas que, em `f(g(x))`, a função de fora corre primeiro.',
@@ -659,7 +659,7 @@ var MISC = (function () {
     ['MO-6'], DOC + ' (math: funções trigonométricas em radianos)');
   T('MO-6', 'turtle', 'turtle', 'doc', 'left(90) aponta para norte',
     'Achas que `left(90)` põe a tartaruga virada para cima, seja qual for a direção em que estava.',
-    '`left` e `right` rodam a partir da direção atual; só `setheading` define uma direção absoluta (0 é este, 90 é norte).',
+    '`left` e `right` rodam a partir da direção atual; já `setheading` define uma direção absoluta (0 é este, 90 é norte), e `home()` volta ao centro virada a este.',
     'Começando virada a este, `left(90)` duas vezes deixa a tartaruga virada a oeste, e não a norte.',
     'Virada a norte, para onde fica a tartaruga depois de `right(90)` e `right(45)`?',
     ['MO-7', 'MO-9'], DOC + ' (turtle: left, right e setheading)');
@@ -673,7 +673,7 @@ var MISC = (function () {
     'Achas que podes chamar ao teu ficheiro `random.py` ou `turtle.py` sem consequências.',
     'Python procura os módulos primeiro na pasta do teu programa: um ficheiro `random.py` esconde o módulo `random` verdadeiro.',
     'Com o teu `random.py` na pasta, `import random` carrega esse ficheiro e `random.randint(1, 6)` falha com `AttributeError`.',
-    'Que nome darias a um ficheiro de exercícios com o turtle?',
+    'Se guardares o teu programa como `turtle.py` e ele começar por `import turtle`, que ficheiro é carregado: o teu ou o módulo verdadeiro?',
     ['MO-1'], DOC + ' (inicialização de sys.path: a pasta do programa vem primeiro)');
   T('MO-9', 'turtle', 'turtle', 'doc', 'circle com raio negativo',
     'Achas que o sinal do raio em `circle` não muda nada, ou que um raio negativo dá erro.',
@@ -685,7 +685,7 @@ var MISC = (function () {
     'Achas que, depois de `penup()`, a tartaruga deixa de se mover.',
     '`penup()` só levanta a caneta: a tartaruga continua a andar e a rodar, mas não desenha até `pendown()`.',
     'Depois de `penup()`, `forward(50)` muda a posição em 50 passos sem deixar traço.',
-    'Que sequência de comandos desenha dois traços separados por um espaço vazio?',
+    'Virada a este, no ponto (0, 0), depois de `forward(20)`, `penup()`, `forward(10)`, `pendown()` e `forward(20)`, quantos traços ficam desenhados, e em que ponto termina a tartaruga?',
     ['MO-6'], DOC + ' (turtle: penup e pendown); inferência docente');
 
   // ---- bug ----
@@ -693,19 +693,19 @@ var MISC = (function () {
     'Achas que `=` serve para comparar dois valores numa condição.',
     '`=` atribui e `==` compara; dentro de um `if` ou de um `while` usa-se `==`.',
     '`if n % 2 = 0: pass` dá `SyntaxError`, e `n = 4; print(n % 2 == 0)` imprime `True`.',
-    'Lê `x = x + 1` em voz alta como uma ordem («x passa a valer x mais 1») e não como uma equação.',
+    'Depois de `x = 4` e `x = x + 1`, quanto vale `x`? E a seguir, `print(x == x + 1)` muda o valor de `x`?',
     ['IF-4', 'ER-7'], PMC + ' (AssignCompares); Altadmri & Brown 2015 (= vs ==)');
   T('ER-1', 'bug', 'sintaxe', 'lit', 'O erro está na linha indicada',
     'Achas que o erro está sempre exatamente na linha que a mensagem indica.',
     'Num erro de sintaxe, a causa pode estar numa linha anterior, como um parêntese ou umas aspas por fechar; desde o Python 3.10, a mensagem diz, por exemplo, que um `(` nunca foi fechado.',
     'Em `x = (1 + 2` seguido de `print(x)`, a causa está na primeira linha, onde falta o `)`, embora o Python 3.9 e anteriores apontem para a segunda.',
-    'Perante um `SyntaxError`, verifica também a linha de cima: parênteses, aspas e dois pontos.',
+    'Num ficheiro com `n = int(\'3\'` na linha 1 e `print(n)` na linha 2, em que linha está o carácter que falta, e qual é?',
     ['ER-2', 'PA-1'], 'Pritchard 2015 («invalid syntax» é genérico); Becker et al. 2019; ' + DOC + ' (novidades do 3.10)');
   T('ER-2', 'bug', 'traceback', 'doc', 'A primeira linha do traceback',
     'Achas que o erro está descrito na primeira linha do traceback.',
     'Um traceback lê-se de baixo para cima: a última linha diz o tipo de erro e a mensagem, e as de cima mostram onde aconteceu.',
     'Num traceback que começa com `Traceback (most recent call last):` e acaba com `TypeError: can only concatenate str (not "int") to str`, o erro é o `TypeError` da última linha.',
-    'No próximo erro, lê primeiro a última linha e só depois procura o número da linha.',
+    'Se a última linha de um traceback for `ValueError: invalid literal for int() with base 10: \'abc\'`, qual é o tipo de erro e que valor o causou?',
     ['ER-1', 'ER-5'], DOC + ' (exceções incorporadas)');
   T('ER-3', 'bug', 'sintaxe', 'doc', 'Com SyntaxError, as linhas de cima correm',
     'Achas que, havendo um `SyntaxError` a meio do ficheiro, as linhas antes dele ainda correm.',
@@ -729,7 +729,7 @@ var MISC = (function () {
     'Achas que um `IndentationError` é só uma questão de estética.',
     'A indentação faz parte da sintaxe: um bloco sem recuo, ou com recuos incoerentes, impede o programa de correr.',
     'Um `if True:` seguido de `print(1)` na linha seguinte sem recuo provoca `IndentationError`.',
-    'Depois de cada linha terminada em `:`, verifica se a linha seguinte tem mais recuo.',
+    'Num ficheiro com `for i in range(2):` e, na linha seguinte, `print(i)` sem recuo, quantos números aparecem antes do erro?',
     ['IF-5', 'PA-1'], 'Pritchard 2015 (IndentationError no top 5)');
   T('ER-7', 'bug', 'sintaxe', 'lit', 'Atribuir a uma chamada',
     'Achas que `sqrt(y) = x` é uma forma válida de escrever uma relação matemática.',
@@ -741,7 +741,7 @@ var MISC = (function () {
     'Achas que um ciclo infinito faz o Python mostrar uma mensagem de erro.',
     'Um ciclo infinito não dá erro nenhum: o programa fica a correr para sempre. É um erro lógico, que se encontra a ler o código.',
     'Com `i = 0` e `while i < 5: i -= 1`, `i` afasta-se de 5 e o ciclo nunca termina, sem qualquer mensagem.',
-    'Para cada `while`, pergunta: que linha do corpo aproxima a condição de ficar falsa?',
+    'Com `i = 1` e `while i != 10: i += 2`, o ciclo chega a terminar? Que valores toma `i` nas três primeiras voltas?',
     ['WH-7'], 'Inferência docente; Spohrer & Soloway 1986');
 
   // ---- order ----
@@ -749,7 +749,7 @@ var MISC = (function () {
     'Achas que a indentação serve só para o código ficar arrumado.',
     'Em Python, a indentação define os blocos: as linhas com mais recuo a seguir a `if`, `for`, `while` ou `def` pertencem a esse bloco.',
     'Com `x = 0`, um `print(\'fim\')` recuado debaixo de `if x > 0:` não corre; o mesmo `print` sem recuo mostra sempre `fim`.',
-    'Marca, com uma linha vertical, onde começa e acaba cada bloco do código.',
+    'Com `x = 0`, depois `if x > 0:`, um `print(\'a\')` recuado e um `print(\'b\')` sem recuo, o que aparece no ecrã?',
     ['AC-3', 'ER-6'], 'Pritchard 2015 (IndentationError no top 5); ' + DOC + ' (indentação)');
   T('AC-3', 'order', 'bloco', 'lit', 'print ou return dentro do ciclo',
     'Achas que um `print` ou `return` recuado dentro do ciclo é igual a pô-lo depois do ciclo.',
@@ -761,7 +761,7 @@ var MISC = (function () {
     'Achas que as instruções correm todas ao mesmo tempo, ou pela ordem que faz mais sentido.',
     'As instruções correm uma a uma, de cima para baixo; uma atribuição só afeta as linhas que vêm depois dela.',
     '`x = 1; print(x); x = 2` imprime `1`: o `x = 2` ainda não tinha acontecido.',
-    'Troca duas linhas de um programa curto e prevê o que muda no ecrã.',
+    'Se trocares as duas últimas instruções de `x = 1; print(x); x = 2`, que número aparece no ecrã?',
     ['VA-3', 'OR-1'], 'Swidan, Hermans & Smit 2018 (execução sequencial); Pea 1986');
   T('OR-1', 'order', 'sequencia', 'doc', 'Usar antes de criar',
     'Achas que podes usar uma variável ou chamar uma função antes da linha que a cria, desde que ela exista algures no ficheiro.',
@@ -775,19 +775,19 @@ var MISC = (function () {
     'Achas que os dois pontos no fim de `def`, `if`, `for` e `while` são opcionais.',
     'Todo o cabeçalho de bloco (`def`, `if`, `elif`, `else`, `for`, `while`) termina com `:`, e o bloco a seguir tem recuo.',
     '`for i in range(3) print(i)` dá `SyntaxError`, e `for i in range(3): print(i)` imprime `0`, `1` e `2`.',
-    'Na tua resposta escrita, circula todos os `:` e confirma que a linha seguinte tem recuo.',
+    'Num ficheiro com `while n > 0` na linha 1, sem `:`, e `n -= 1` com recuo na linha 2, que erro aparece, e em que linha?',
     ['ER-6', 'IF-4'], 'Pritchard 2015 (SyntaxError é o erro mais frequente); ' + DOC + ' (instruções compostas)');
   T('PA-2', 'papel', 'papel-func', 'inf', 'input() em vez de parâmetros',
     'Achas que uma função deve pedir os dados com `input()` mesmo quando os recebe como parâmetros.',
     'Quando o enunciado diz «a função recebe `n`», o valor chega pelo parâmetro na chamada; o `input()`, se for preciso, fica fora da função.',
     '`def dobro(n): return n * 2` responde a `dobro(4)` com 8; se a função fizer `n = input()`, ignora o 4 e fica à espera de que o utilizador escreva.',
-    'Sublinha no enunciado o que a função recebe e o que devolve antes de escreveres o `def`.',
+    'Com `def dobro(n):` e, no corpo, `n = int(input())` seguido de `return n * 2`, quanto devolve `dobro(4)` se o utilizador escrever 7?',
     ['FN-2', 'TY-1'], 'Inferência docente (escrita de funções à mão); ' + DOC + ' (definição de funções)');
   T('PA-3', 'papel', 'papel-func', 'inf', 'Um exemplo chega',
     'Achas que, se a função funciona com um exemplo, funciona com todos.',
     'Testa à mão os casos-limite: tuplo ou string vazios, um só elemento, valores negativos, e o primeiro e o último elementos.',
     'Uma função `maior(t)` que começa com `m = t[0]` funciona para `(3, 8, 1)`, mas `maior(())` falha com `IndexError`.',
-    'Traça a tua função com `()` e com um tuplo de um só elemento.',
+    'Se `media(t)` fizer `return sum(t) / len(t)`, quanto devolve `media((4,))`? E o que acontece com `media(())`?',
     ['FN-7', 'ST-1'], 'Inferência docente; Ettles, Luxton-Reilly & Denny 2018 (erros lógicos)');
   T('BO-5', 'papel', 'papel-sintaxe', 'lit', '&& como «e» lógico',
     'Achas que o «e» lógico se escreve `&&` ou `&`, como noutras linguagens.',
@@ -799,7 +799,7 @@ var MISC = (function () {
     'Achas que `true` e `false`, em minúsculas, são os valores booleanos.',
     'Os valores booleanos escrevem-se com maiúscula, `True` e `False`, tal como `None`.',
     '`true` dá `NameError`, e `type(True)` dá `<class \'bool\'>`.',
-    'Na tua resposta, procura todos os `True`, `False` e `None` e confirma a maiúscula.',
+    'Destas quatro linhas, quais dão `NameError`: `x = True`, `x = false`, `x = none` e `x = None`?',
     ['BO-5', 'ER-4'], DOC + ' (constantes incorporadas)');
 
   // ---------------------------------------------------------------------------------------------

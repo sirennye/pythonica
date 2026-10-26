@@ -177,8 +177,17 @@ var ADAPT = (function () {
   }
   function countKeys(o) { var n = 0; for (var k in o) if (hasOwn.call(o, k)) n++; return n; }
 
-  // Get-or-create; a bad id or a full map gives a detached record (never stored).
+  // Read-only lookups: never create records (rapid guesses, choose).
+  function peekSkill(state, concept) {
+    return isObj(state) && validKey(concept) && own(state.skill, concept) && isObj(state.skill[concept]) ? state.skill[concept] : freshSkill();
+  }
+  function peekItem(state, tpl, level) {
+    return isObj(state) && validKey(tpl) && own(state.items, tpl) && isObj(state.items[tpl]) ? state.items[tpl] : freshItem(level);
+  }
+
+  // Get-or-create; a bad id, a full map or a missing state gives a detached record (never stored).
   function skillOf(state, concept) {
+    if (!isObj(state)) return freshSkill();
     ensure(state);
     if (!validKey(concept)) return freshSkill();
     if (own(state.skill, concept)) return state.skill[concept];
@@ -187,6 +196,7 @@ var ADAPT = (function () {
     return s;
   }
   function itemOf(state, tpl, level) {
+    if (!isObj(state)) return freshItem(level);
     ensure(state);
     if (!validKey(tpl)) return freshItem(level);
     if (own(state.items, tpl)) return state.items[tpl];
@@ -199,6 +209,7 @@ var ADAPT = (function () {
 
   // Record an answer's format and hash (anti-repetition history).
   function noteItem(state, fmt, hash) {
+    if (!isObj(state)) return;
     ensure(state);
     if (typeof fmt === 'string' && indexOf(FORMATS, fmt) >= 0) pushCapped(state.hist.formats, fmt, CAP.formats);
     if (typeof hash === 'string' && hash.length > 0 && hash.length <= 64) {
@@ -210,15 +221,17 @@ var ADAPT = (function () {
 
   // One-call bookkeeping for a graded answer.
   // ev = {concept, tpl, level, k, correct, now, conf (1..3, optional), rapid (bool)}
-  // Rapid guesses carry no information: no Elo/EMA/level change, not counted in recent.
+  // Rapid guesses carry no information: state is left untouched (no records created either).
+  // A missing/non-object state is a no-op too (skipped: true).
   function observe(state, ev) {
-    ensure(state);
     ev = isObj(ev) ? ev : {};
+    if (ev.rapid || !isObj(state)) {
+      var ps = peekSkill(state, ev.concept), pl = int(ps.lvl, 1, 3, 1);
+      return { p: predict(ps.theta, peekItem(state, ev.tpl, ev.level).b, ev.k), lvl: pl, prevLvl: pl, change: 0, skipped: true };
+    }
+    ensure(state);
     var sk = skillOf(state, ev.concept), it = itemOf(state, ev.tpl, ev.level);
     var prev = int(sk.lvl, 1, 3, 1), ok = !!ev.correct;
-    if (ev.rapid) {
-      return { p: predict(sk.theta, it.b, ev.k), lvl: prev, prevLvl: prev, change: 0, skipped: true };
-    }
     var p = update(sk, it, ok, ev.k, ev.now);
     sk.m = ema(sk.m, ok);
     sk.atLvl = int(sk.atLvl, 0, 1e6, 0) + 1;
@@ -232,15 +245,14 @@ var ADAPT = (function () {
 
   // Pick the best candidate by selection score. cands = [{tpl, concept, level, k}].
   // Returns {index, p, target, score} or null. Small rnd noise breaks ties.
+  // A missing state is read as fresh() (choose never writes).
   function choose(state, cands, now, rnd) {
-    ensure(state);
     if (!Array.isArray(cands) || !cands.length) return null;
-    var r = rngFn(rnd), tgt = target(state.recent), best = null;
+    var r = rngFn(rnd), tgt = target(isObj(state) ? state.recent : null), best = null;
     for (var i = 0; i < cands.length && i < CAP.scan; i++) {
       var c = cands[i];
       if (!isObj(c)) continue;
-      var sk = validKey(c.concept) && own(state.skill, c.concept) ? state.skill[c.concept] : freshSkill();
-      var it = validKey(c.tpl) && own(state.items, c.tpl) ? state.items[c.tpl] : freshItem(c.level);
+      var sk = peekSkill(state, c.concept), it = peekItem(state, c.tpl, c.level);
       var p = predict(sk.theta, it.b, c.k);
       var secs = (isNum(now) && isNum(it.last) && it.last > 0) ? Math.max(0.001, (now - it.last) / 1000) : 0;
       var s = score(p, tgt, it.n, secs) + 0.01 * r();
@@ -317,6 +329,7 @@ var ADAPT = (function () {
   // Add a missed item (or reset its twin): box 0, due now. Returns the stored entry or null.
   // entry = {tpl, seed, cat, concept, tag, q?}; q is kept only through review.add's caller trusting it.
   function revAdd(state, entry, now) {
+    if (!isObj(state)) return null;
     ensure(state);
     var e = cleanEntry(entry, function (q) { return isObj(q); });
     if (!e) return null;
@@ -332,15 +345,16 @@ var ADAPT = (function () {
     e.box = 0; e.due = t; e.lastOkDay = ''; e.errDay = today;
     state.rev.push(e);
     while (state.rev.length > CAP.rev) {
-      // drop the least urgent entry: highest box, then furthest due
-      var w = 0;
-      for (var j = 1; j < state.rev.length; j++) {
-        var a = state.rev[j], b = state.rev[w];
-        if (!isObj(b)) break;
+      // drop the least urgent entry other than the new one: garbage first, then highest box, then latest due
+      var w = -1;
+      for (var j = 0; j < state.rev.length; j++) {
+        var a = state.rev[j];
+        if (a === e) continue;
         if (!isObj(a)) { w = j; break; }
-        if (a.box > b.box || (a.box === b.box && a.due > b.due)) w = j;
+        var b = w >= 0 ? state.rev[w] : null;
+        if (!b || a.box > b.box || (a.box === b.box && a.due > b.due)) w = j;
       }
-      if (state.rev[w] === e && state.rev.length > 1) w = w === 0 ? 1 : 0;
+      if (w < 0) break;
       state.rev.splice(w, 1);
     }
     return e;
@@ -348,6 +362,7 @@ var ADAPT = (function () {
 
   // Entries due now (capped intervals), most overdue first.
   function revDue(state, now, dl) {
+    if (!isObj(state)) return [];
     ensure(state);
     var t = isNum(now) ? now : 0, out = [];
     for (var i = 0; i < state.rev.length; i++) {
@@ -390,6 +405,7 @@ var ADAPT = (function () {
   }
 
   function revRemove(state, entry) {
+    if (!isObj(state)) return false;
     ensure(state);
     var i = indexOf(state.rev, entry);
     if (i >= 0) { state.rev.splice(i, 1); return true; }
@@ -458,76 +474,104 @@ var ADAPT = (function () {
     return { arr: arr, start: start };
   }
 
+  // Never throws: a hostile element (throwing getter, revoked proxy...) is skipped on its own,
+  // a hostile section keeps what was already copied, a hostile root gives fresh().
   function sanitize(obj, validItem) {
     var s = fresh();
-    if (!isObj(obj)) return s;
-    var ks, i, k, v;
+    try { if (!isObj(obj)) return s; } catch (e0) { return s; }
+    var ks, i, k, v, sec;
     try {
-      if (isObj(obj.skill)) {
-        ks = ownKeys(obj.skill);
+      sec = obj.skill;
+      if (isObj(sec)) {
+        ks = ownKeys(sec);
         for (i = 0; i < ks.length && countKeys(s.skill) < CAP.skill; i++) {
-          k = ks[i]; v = obj.skill[k];
-          if (!validKey(k) || !isObj(v)) continue;
-          s.skill[k] = {
-            theta: num(v.theta, -6, 6, 0), n: int(v.n, 0, 1e6, 0), m: num(v.m, 0, 1, M0),
-            lvl: int(v.lvl, 1, 3, 1), atLvl: int(v.atLvl, 0, 1e6, 0), streakWrong: int(v.streakWrong, 0, 1e6, 0)
-          };
+          try {
+            k = ks[i]; v = sec[k];
+            if (!validKey(k) || !isObj(v)) continue;
+            s.skill[k] = {
+              theta: num(v.theta, -6, 6, 0), n: int(v.n, 0, 1e6, 0), m: num(v.m, 0, 1, M0),
+              lvl: int(v.lvl, 1, 3, 1), atLvl: int(v.atLvl, 0, 1e6, 0), streakWrong: int(v.streakWrong, 0, 1e6, 0)
+            };
+          } catch (e1) { /* skip this skill */ }
         }
       }
-    } catch (e1) { s.skill = {}; }
+    } catch (e1b) { /* keep the skills copied so far */ }
     try {
-      if (isObj(obj.items)) {
-        ks = ownKeys(obj.items);
+      sec = obj.items;
+      if (isObj(sec)) {
+        ks = ownKeys(sec);
         var nItems = 0;
         for (i = 0; i < ks.length && nItems < CAP.items; i++) {
-          k = ks[i]; v = obj.items[k];
-          if (!validKey(k) || !isObj(v)) continue;
-          var b0 = num(v.b0, -3, 3, 0);
-          s.items[k] = { b: num(v.b, b0 - 1, b0 + 1, b0), b0: b0, n: int(v.n, 0, 1e6, 0), last: num(v.last, 0, MAX_MS, 0) };
-          nItems++;
+          try {
+            k = ks[i]; v = sec[k];
+            if (!validKey(k) || !isObj(v)) continue;
+            var b0 = num(v.b0, -3, 3, 0);
+            s.items[k] = { b: num(v.b, b0 - 1, b0 + 1, b0), b0: b0, n: int(v.n, 0, 1e6, 0), last: num(v.last, 0, MAX_MS, 0) };
+            nItems++;
+          } catch (e2) { /* skip this item */ }
         }
       }
-    } catch (e2) { s.items = {}; }
+    } catch (e2b) { /* keep the items copied so far */ }
     try {
-      if (Array.isArray(obj.rev)) {
-        for (i = 0; i < obj.rev.length && i < CAP.rev * 10 && s.rev.length < CAP.rev; i++) {
-          var e = cleanEntry(obj.rev[i], validItem);
-          if (!e) continue;
-          var dup = false;
-          for (var j = 0; j < s.rev.length; j++) if (sameEntry(s.rev[j], e)) { dup = true; break; }
-          if (!dup) s.rev.push(e);
+      sec = obj.rev;
+      if (Array.isArray(sec)) {
+        var nRev = sec.length;
+        for (i = 0; i < nRev && i < CAP.rev * 10 && s.rev.length < CAP.rev; i++) {
+          try {
+            var e = cleanEntry(sec[i], validItem);
+            if (!e) continue;
+            var dup = false;
+            for (var j = 0; j < s.rev.length; j++) if (sameEntry(s.rev[j], e)) { dup = true; break; }
+            if (!dup) s.rev.push(e);
+          } catch (e3) { /* skip this entry */ }
         }
       }
-    } catch (e3) { s.rev = []; }
+    } catch (e3b) { /* keep the entries copied so far */ }
     try {
-      var h = isObj(obj.hist) ? obj.hist : {}, w;
-      w = tail(h.formats, CAP.formats);
-      if (w.arr) for (i = w.start; i < w.arr.length; i++) {
-        if (typeof w.arr[i] === 'string' && indexOf(FORMATS, w.arr[i]) >= 0) pushCapped(s.hist.formats, w.arr[i], CAP.formats);
-      }
-      w = tail(h.hashes, CAP.hashes);
-      if (w.arr) for (i = w.start; i < w.arr.length; i++) {
-        v = w.arr[i];
-        if (typeof v === 'string' && v.length > 0 && v.length <= 64 && indexOf(s.hist.hashes, v) < 0) pushCapped(s.hist.hashes, v, CAP.hashes);
-      }
-    } catch (e4) { s.hist = { formats: [], hashes: [] }; }
+      var h = obj.hist, w;
+      if (!isObj(h)) h = {};
+      try {
+        w = tail(h.formats, CAP.formats);
+        if (w.arr) for (i = w.start; i < w.arr.length; i++) {
+          try {
+            v = w.arr[i];
+            if (typeof v === 'string' && indexOf(FORMATS, v) >= 0) pushCapped(s.hist.formats, v, CAP.formats);
+          } catch (e4) { /* skip */ }
+        }
+      } catch (e4b) { /* keep formats so far */ }
+      try {
+        w = tail(h.hashes, CAP.hashes);
+        if (w.arr) for (i = w.start; i < w.arr.length; i++) {
+          try {
+            v = w.arr[i];
+            if (typeof v === 'string' && v.length > 0 && v.length <= 64 && indexOf(s.hist.hashes, v) < 0) pushCapped(s.hist.hashes, v, CAP.hashes);
+          } catch (e5) { /* skip */ }
+        }
+      } catch (e5b) { /* keep hashes so far */ }
+    } catch (e4c) { /* hostile hist: keep what was copied */ }
     try {
       var wr = tail(obj.recent, CAP.recent);
       if (wr.arr) for (i = wr.start; i < wr.arr.length; i++) {
-        v = wr.arr[i];
-        if (v === 1 || v === true) pushCapped(s.recent, 1, CAP.recent);
-        else if (v === 0 || v === false) pushCapped(s.recent, 0, CAP.recent);
+        try {
+          v = wr.arr[i];
+          if (v === 1 || v === true) pushCapped(s.recent, 1, CAP.recent);
+          else if (v === 0 || v === false) pushCapped(s.recent, 0, CAP.recent);
+        } catch (e6) { /* skip */ }
       }
-    } catch (e5) { s.recent = []; }
+    } catch (e6b) { /* keep recent so far */ }
     try {
       var wc = tail(obj.conf, CAP.conf);
       if (wc.arr) for (i = wc.start; i < wc.arr.length; i++) {
-        v = wc.arr[i];
-        if (!isObj(v) || (v.conf !== 1 && v.conf !== 2 && v.conf !== 3)) continue;
-        if (v.ok === 1 || v.ok === true) pushCapped(s.conf, { conf: v.conf, ok: 1 }, CAP.conf);
-        else if (v.ok === 0 || v.ok === false) pushCapped(s.conf, { conf: v.conf, ok: 0 }, CAP.conf);
+        try {
+          v = wc.arr[i];
+          if (!isObj(v)) continue;
+          var cf = v.conf, ok = v.ok;
+          if (cf !== 1 && cf !== 2 && cf !== 3) continue;
+          if (ok === 1 || ok === true) pushCapped(s.conf, { conf: cf, ok: 1 }, CAP.conf);
+          else if (ok === 0 || ok === false) pushCapped(s.conf, { conf: cf, ok: 0 }, CAP.conf);
+        } catch (e7) { /* skip */ }
       }
-    } catch (e6) { s.conf = []; }
+    } catch (e7b) { /* keep conf so far */ }
     return s;
   }
 
