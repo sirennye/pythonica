@@ -190,7 +190,10 @@ var ADAPT = (function () {
     if (!isObj(state)) return freshSkill();
     ensure(state);
     if (!validKey(concept)) return freshSkill();
-    if (own(state.skill, concept)) return state.skill[concept];
+    if (own(state.skill, concept)) {
+      if (isObj(state.skill[concept])) return state.skill[concept];
+      return (state.skill[concept] = freshSkill());   // broken record (5, null...): replace in place
+    }
     var s = freshSkill();
     if (countKeys(state.skill) < CAP.skill) state.skill[concept] = s;
     return s;
@@ -199,7 +202,10 @@ var ADAPT = (function () {
     if (!isObj(state)) return freshItem(level);
     ensure(state);
     if (!validKey(tpl)) return freshItem(level);
-    if (own(state.items, tpl)) return state.items[tpl];
+    if (own(state.items, tpl)) {
+      if (isObj(state.items[tpl])) return state.items[tpl];
+      return (state.items[tpl] = freshItem(level));     // broken record: replace in place
+    }
     var it = freshItem(level);
     if (countKeys(state.items) < CAP.items) state.items[tpl] = it;
     return it;

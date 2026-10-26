@@ -111,7 +111,7 @@ var MISC = (function () {
     'Achas que decompor e abstrair são a mesma coisa.',
     'Decompor é partir o problema em subproblemas; abstrair é ficar só com a informação relevante; reconhecer padrões é ver que problemas diferentes têm a mesma estrutura.',
     'Num programa de notas, separar «ler as notas», «calcular a média» e «mostrar o resultado» é decompor; ignorar o nome do aluno para calcular a média é abstrair.',
-    'Para calcular a área de um terreno retangular usas só o comprimento e a largura e ignoras a cor da vedação: isso é decompor ou abstrair?',
+    'Uma função `area(comprimento, largura)` usa só as medidas do terreno e ignora a cor da vedação: isso é decompor ou abstrair? E separar o programa em `ler_medidas()` e `calcular_area()`?',
     [], 'Materiais teóricos da UC (pensamento computacional)');
   T('TE-2', 'teoria', 'interp', 'inf', 'Python compilado para código máquina',
     'Achas que o Python é traduzido para código máquina antes de correr, como o C.',
@@ -123,7 +123,7 @@ var MISC = (function () {
     'Achas que `==` e `is` fazem a mesma comparação.',
     '`==` compara valores; `is` verifica se os dois nomes apontam para o mesmo objeto (a mesma identidade, que `id()` mostra).',
     '`a = (1, 2); b = a; print(a is b, a == b)` imprime `True True`; dois tuplos criados em separado com os mesmos valores são sempre `==`, mas podem não ser o mesmo objeto.',
-    'Que três atributos tem qualquer objeto em Python, e que função mostra cada um?',
+    'Com `x = \'ola\'`, o que mostra `print(type(x))`, e que função dá a identidade de `x`?',
     ['TE-5'], 'Materiais teóricos da UC; ' + DOC + ' (comparações de identidade)');
   T('TE-4', 'teoria', 'func-args', 'inf', 'Parâmetros formais e reais',
     'Achas que os nomes no cabeçalho do `def` e os valores passados na chamada são a mesma coisa.',
@@ -191,7 +191,7 @@ var MISC = (function () {
     'Achas que as operações se fazem pela ordem em que aparecem, da esquerda para a direita.',
     'Python segue a precedência: primeiro `**`, depois `*` `/` `//` `%`, depois `+` `-`; só operadores do mesmo nível vão da esquerda para a direita.',
     '`2 + 3 * 4` dá `14`, porque `3 * 4` se calcula primeiro; `(2 + 3) * 4` dá `20`.',
-    'Sublinha a operação de maior prioridade em `10 - 2 ** 2 * 2` antes de calcular.',
+    'Em `10 - 2 ** 2 * 2`, que operação se faz primeiro, e quanto dá a expressão?',
     ['AR-6', 'BO-3', 'AR-4'], DOC + ' (precedência); Qian & Lehman 2017; Swidan, Hermans & Smit 2018 (efeito matemático dos números)');
   T('AR-8', 'expr', 'prec', 'doc', '^ como potência',
     'Achas que `^` é o operador de potência.',
@@ -655,7 +655,7 @@ var MISC = (function () {
     'Achas que `math.sin(90)` trabalha em graus, como o turtle.',
     'As funções trigonométricas do `math` usam radianos, e converte-se com `math.radians`; o turtle, por omissão, usa graus.',
     '`math.sin(math.radians(90))` dá `1.0`, mas `round(math.sin(90), 2)` dá `0.89`.',
-    'Que expressão dá o cosseno de 60 graus?',
+    'Quanto dá `round(math.cos(math.radians(60)), 2)`? E porque é que `math.cos(60)` não dá o mesmo?',
     ['MO-6'], DOC + ' (math: funções trigonométricas em radianos)');
   T('MO-6', 'turtle', 'turtle', 'doc', 'left(90) aponta para norte',
     'Achas que `left(90)` põe a tartaruga virada para cima, seja qual for a direção em que estava.',
@@ -667,7 +667,7 @@ var MISC = (function () {
     'Achas que, para desenhar um triângulo, a tartaruga vira o ângulo interno de 60°.',
     'A tartaruga vira o ângulo externo: num polígono regular de `n` lados, `left(360 / n)`, e as viragens somam 360°.',
     'No triângulo, `forward(100)` e `left(120)` três vezes fecham a figura; com `left(60)`, a tartaruga só deu meia volta e a figura fica aberta.',
-    'Que ângulo usas num hexágono? E num quadrado?',
+    'Num hexágono regular, que número pões em `left(...)` depois de cada `forward`? E num quadrado?',
     ['MO-6'], DOC + ' (turtle); Abelson & diSessa 1981 (Turtle Geometry); confusão observada por docentes, não documentada');
   T('MO-8', 'turtle', 'imports', 'doc', 'Ficheiro com nome de módulo',
     'Achas que podes chamar ao teu ficheiro `random.py` ou `turtle.py` sem consequências.',
@@ -711,7 +711,7 @@ var MISC = (function () {
     'Achas que, havendo um `SyntaxError` a meio do ficheiro, as linhas antes dele ainda correm.',
     'Python verifica a sintaxe do ficheiro inteiro antes de correr: com um `SyntaxError`, nenhuma linha corre.',
     'Um ficheiro com `print(\'a\')` e, na linha seguinte, `if x = 1:` não mostra o `a`, só o `SyntaxError`; já com um `NameError` na segunda linha, o `a` aparece antes do erro.',
-    'Num ficheiro com um erro de sintaxe na linha 5, quantas linhas chegam a correr?',
+    'Num ficheiro com `print(\'a\')` nas linhas 1 a 4 e `if x = 1:` na linha 5, quantas vezes aparece `a` no ecrã?',
     ['ER-1', 'TE-2'], DOC + ' (erros de sintaxe vs exceções)');
   T('ER-4', 'bug', 'erro-exec', 'lit', 'NameError visto como problema de valor',
     'Achas que um `NameError` quer dizer que a variável tem um valor que não devia ter.',
@@ -767,7 +767,7 @@ var MISC = (function () {
     'Achas que podes usar uma variável ou chamar uma função antes da linha que a cria, desde que ela exista algures no ficheiro.',
     'Um nome só existe depois de a linha que o cria ter corrido: o `def` e as atribuições têm de vir antes do uso.',
     '`print(total); total = 5` dá `NameError`, e chamar `f()` antes do `def f():` também falha com `NameError`.',
-    'Num programa com uma função e a sua chamada, qual das duas tem de aparecer primeiro?',
+    'Num ficheiro com `f()` na linha 1 e `def f(): print(\'oi\')` na linha 2, que erro aparece? E o que mostra o ficheiro com as duas linhas trocadas?',
     ['VA-5', 'FN-1', 'ER-4'], DOC + ' (modelo de execução: nomes e ligações)');
 
   // ---- papel ----
@@ -805,34 +805,79 @@ var MISC = (function () {
   // ---------------------------------------------------------------------------------------------
   // Feedback card (Shute 2008: non-evaluative, specific; Narciss/Keuning: KR, KM, KC, KH)
 
-  var PROSE_WORD = /(^|\s)(o|a|os|as|de|do|da|dos|das|e|um|uma|que|com|para|no|na|em)(\s|,|$)/;
-  var PROSE_PHRASE = /^[A-Z][a-z]+( [a-z]{2,})+$/;
+  // pt-PT words that mark a sentence (as opposed to program output such as 'a', 'e', 'o' on their own)
+  var FUNC_WORDS = ['o', 'a', 'os', 'as', 'e', 'de', 'do', 'da', 'dos', 'das', 'um', 'uma', 'que', 'com', 'para',
+    'no', 'na', 'nos', 'nas', 'em', 'se', 'não', 'ao', 'é', 'por', 'mas', 'ou'];
+  var ARTICLES = ['O', 'A', 'Os', 'As', 'Um', 'Uma'];
+  var EMPTY = '«não aparece nada»';
 
-  // Decide whether a shown answer is code (backticks) or prose (« »): outputs, values and errors are code
-  function looksCode(s) {
-    var bare = s.replace(/'[^']*'|"[^"]*"/g, '');
-    if (/[()\[\]=+*\/%<>]/.test(bare)) return true;
-    if (/[À-ÿ]/.test(bare)) return false;
-    if (!/\s/.test(bare)) return true;
-    return !(PROSE_WORD.test(bare) || PROSE_PHRASE.test(bare));
+  function rep(c, n) {
+    var out = '';
+    while (n-- > 0) out += c;
+    return out;
   }
 
-  // Format a student/correct answer for inline display (single line, bounded, no stray backticks)
-  function show(v, asCode) {
-    var s = String(v == null ? '' : v).replace(/\x60/g, '\'').replace(/\r?\n/g, ' ⏎ ').replace(/\s+$/, '');
-    if (s.length > 60) s = s.slice(0, 57) + '…';
-    var code = asCode === true || (asCode !== false && looksCode(s));
+  // Prose (« ») only for clear pt-PT text; outputs, values, errors and anything doubtful are code
+  function looksProse(s) {
+    var bare = s.replace(/'[^']*'|"[^"]*"/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!bare || /[()\[\]{}=+*\/%<>_#\\|&^~@$⏎␣→]/.test(bare)) return false;
+    var w = bare.split(/\s+/), letters = 0, longW = 0, fn = false;
+    for (var i = 0; i < w.length; i++) {
+      var k = w[i].replace(/[,.;:!?]$/, '');
+      if (/^[A-Za-zÀ-ÿ]+$/.test(k)) {
+        letters++;
+        if (k.length >= 3) longW++;
+        if (FUNC_WORDS.indexOf(k.toLowerCase()) >= 0) fn = true;
+      } else if (!/^\d+$/.test(k)) {
+        return false;
+      }
+    }
+    var accent = /[À-ÿ]/.test(bare), cap = /^[A-ZÀ-Þ]/.test(bare);
+    if (w.length >= 3) return longW >= 2 && (accent || fn || cap);
+    if (w.length === 2) return letters === 2 && longW >= 1 && ARTICLES.indexOf(w[0]) >= 0; // 'Um algoritmo'
+    return cap && accent && bare.length >= 5; // 'Decomposição'
+  }
+
+  // Format a student/correct answer for inline display: one line, visible edge spaces, bounded, no stray backticks.
+  // allSpaces marks every space (used when two answers differ only in whitespace).
+  function show(v, asCode, allSpaces) {
+    var s = String(v);
+    if (s === '') return EMPTY;
+    var lines = s.replace(/\x60/g, '\'').split(/\r\n|[\r\n\u2028\u2029]/);
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i].replace(/\t/g, '→').replace(/[\v\f\u00a0]/g, ' ').replace(/[\x00-\x1f\x7f]/g, '\ufffd');
+      lines[i] = allSpaces ? ln.replace(/ /g, '␣') : ln.replace(/^ +| +$/g, function (m) { return rep('␣', m.length); });
+    }
+    s = lines.join(' ⏎ ').replace(/ +$/, '');
+    if (s.length > 60) {
+      // cut on a code-point boundary (never between the two halves of a surrogate pair)
+      var cut = 57, cc = s.charCodeAt(cut - 1);
+      if (cc >= 0xd800 && cc <= 0xdbff) cut--;
+      s = s.slice(0, cut) + '…';
+    }
+    var code = asCode === true || (asCode !== false && !looksProse(s));
     return code ? '`' + s + '`' : '«' + s + '»';
   }
 
+  // Present means given (null/undefined = absent); '' is an answer: nothing printed
   function has(ctx, k) {
-    return !!ctx && ctx[k] != null && String(ctx[k]) !== '';
+    return !!ctx && ctx[k] != null;
+  }
+
+  function squash(s) {
+    return String(s).replace(/\s+/g, ' ').replace(/^ | $/g, '');
   }
 
   function card(tagId, ctx) {
     var t = tag(tagId);
     var asCode = ctx && typeof ctx.code === 'boolean' ? ctx.code : null;
-    var verif = 'Ainda não.' + (has(ctx, 'correct') ? ' A resposta certa é ' + show(ctx.correct, asCode) + '.' : '');
+    var hasC = has(ctx, 'correct'), hasA = has(ctx, 'chosen');
+    // answers that differ only in whitespace get every space marked, so they never look the same
+    var allSp = hasC && hasA && String(ctx.chosen) !== String(ctx.correct) && squash(ctx.chosen) === squash(ctx.correct);
+    var shownC = hasC ? show(ctx.correct, asCode, allSp) : '';
+    var shownA = hasA ? show(ctx.chosen, asCode, allSp) : '';
+    if (hasA && hasC && shownA === shownC && String(ctx.chosen) !== String(ctx.correct)) hasA = false; // still alike after the cut
+    var verif = 'Ainda não.' + (hasC ? ' A resposta certa é ' + shownC + '.' : '');
     if (!t) {
       return {
         verificacao: verif,
@@ -842,7 +887,7 @@ var MISC = (function () {
       };
     }
     var body = t.crenca.replace(/^Achas que/, '');
-    var crenca = has(ctx, 'chosen') ? 'Se respondeste ' + show(ctx.chosen, asCode) + ', talvez aches que' + body : 'Talvez aches que' + body;
+    var crenca = hasA ? 'Se respondeste ' + shownA + ', talvez aches que' + body : 'Talvez aches que' + body;
     return { verificacao: verif, crenca: crenca, contraste: t.regra + ' ' + t.contraste, proximo: t.proximo };
   }
 
