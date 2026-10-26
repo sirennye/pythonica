@@ -2418,7 +2418,7 @@ var PYMINI = (function () {
       if (++S.steps > S.maxSteps) throw timeout();
       sig = EX[s.k](s, env);
       if (sig) {
-        if (!(sig instanceof Array)) return sig;
+        if (!Array.isArray(sig)) return sig;
         if (i < stmts.length) (stack || (stack = [])).push(stmts, i);
         stmts = sig; i = 0;
       }
