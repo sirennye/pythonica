@@ -133,9 +133,6 @@
 }
 
 /* Cartões com sombra pixel ao passar o rato */
-.cat:hover {
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 55%, transparent), var(--shadow);
-}
 .mode:hover:not([aria-disabled="true"]) {
   box-shadow: 0 6px 0 var(--line-hover), var(--shadow-hover);
 }

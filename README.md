@@ -13,7 +13,8 @@ evoluem à medida que se estuda.
   recorrentes, mostra a evolução (dificuldades superadas e pontos de atenção) e recomenda por onde começar a rever.
 - **Treino misturado:** modo infinito com explicação passo a passo e bónus de combo.
 - **Rever erros:** as perguntas falhadas ficam guardadas até serem acertadas.
-- **Treino por tema:** 12 categorias da matéria, de operadores e strings a funções e Turtle.
+- **Mundos:** cada tema (T1 a T4) é um mundo com cenário pixel, e o Mix é o Mundo Bónus. Os submundos são as
+  categorias do tema (ou os conceitos, quando o tema tem uma só categoria) e cada um ganha até 3 estrelas.
 - **Tipos de pergunta:** escolha múltipla, ordenar código (Parsons) e escrita à mão com autoavaliação.
 - **Gamificação:** XP, 6 níveis, conquistas com troféus de bronze, prata e ouro, sequências e dias seguidos.
 - **Mascote personalizável:** personagem, chapéu, aura e cor, desenhados em pixel art.
@@ -40,7 +41,7 @@ css/
   fx.css              Efeitos: partículas, textos flutuantes, flash, tremor e cartões de celebração
 js/
   sfx.js              Sintetizador de som chiptune
-  pixel-assets.js     Motor de pixel art: avatares, insígnias de nível, troféus e ícones
+  pixel-assets.js     Motor de pixel art: avatares, insígnias de nível, troféus, ícones e cenários dos mundos
   misconceptions.js   Catálogo de conceções erradas, conceitos com pré-requisitos e cartões de feedback
   pymini.js           Mini-interpretador do subconjunto de Python do exame, com simulação de conceções erradas
   questions.js        Motor de perguntas com semente: categorias, templates, construção, validação e correção
@@ -50,7 +51,8 @@ js/
     flow.js           if/elif/else, while, break e continue; range, for e acumuladores
     seq.js            Strings (índices, fatias, métodos) e tuplos
     func.js           Funções: parâmetros, escopo, retorno e valores por omissão
-    teoria.js         Conceitos teóricos, ciclos fixos e variáveis, espaços de nomes e imports
+    teoria.js         Conceitos teóricos (T1) e math, random e turtle (T4)
+    mix.js            Encontra o erro, escrever à mão e ordenar código (banco de exercícios partilhado)
   report.js           Análise do relatório cumulativo: conceitos, erros recorrentes, evolução e prioridades
   fx.js               Motor de partículas e celebrações em pixel art
   app.js              Estado, gamificação, ecrãs e eventos

@@ -1230,10 +1230,75 @@ var PIXEL_ASSETS = (function () {
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 16 16" shape-rendering="crispEdges" style="vertical-align:middle;display:inline-block;">' + p + '</svg>';
   }
 
+  // World Scenes (64x24 landscape banners): one per theme world, drawn on a pixel buffer
+  function renderWorldScene(id) {
+    var W = 64, H = 24, g = makeGrid(W, H), x, y;
+    function tri(cx, top, base, color) { for (y = top; y <= base; y++) g.fill(cx - (y - top), y, 2 * (y - top) + 1, 1, color); }
+    function hills(base, amp, period, phase, color) {
+      for (x = 0; x < W; x++) { var t = base - Math.round(amp * Math.sin((x + phase) / period)); g.fill(x, t, 1, H - t, color); }
+    }
+    function cloud(cx, cy) { g.fill(cx, cy, 6, 1, '#FFFFFF'); g.fill(cx + 1, cy - 1, 3, 1, '#FFFFFF'); g.fill(cx - 1, cy + 1, 8, 1, '#F1F5F9'); }
+    function sun(cx, cy, c) { g.fill(cx, cy - 1, 2, 4, c); g.fill(cx - 1, cy, 4, 2, c); }
+    if (id === 'T1') {
+      g.fill(0, 0, W, H, '#BFE3FF');
+      sun(52, 4, '#FCD34D'); cloud(8, 4); cloud(30, 3);
+      hills(15, 2, 6, 0, '#86EFAC');
+      hills(19, 2, 5, 9, '#22C55E');
+      for (x = 0; x < W; x++) if (x % 9 === 3) { g.fill(x, 11, 3, 3, '#15803D'); g.fill(x + 1, 10, 1, 1, '#15803D'); g.fill(x + 1, 14, 1, 2, '#92400E'); }
+      for (x = 24; x < 40; x++) g.fill(x, 22 - Math.floor((x - 24) / 4), 2, 1, '#FDE68A');
+      g.fill(44, 15, 1, 4, '#92400E'); g.fill(42, 14, 5, 2, '#FBBF24');
+    } else if (id === 'T2') {
+      g.fill(0, 0, W, 15, '#BAE6FD');
+      sun(10, 4, '#FCD34D'); cloud(40, 3); cloud(52, 6);
+      g.fill(0, 15, W, H - 15, '#14B8A6');
+      for (y = 17; y < H; y += 3) for (x = (y % 2) * 4; x < W; x += 9) g.fill(x, y, 3, 1, '#5EEAD4');
+      g.fill(8, 14, 16, 2, '#FDE68A'); g.fill(10, 13, 12, 1, '#FDE68A');
+      g.fill(15, 7, 1, 6, '#A16207'); g.fill(12, 6, 7, 1, '#16A34A'); g.fill(11, 7, 2, 1, '#16A34A'); g.fill(18, 7, 2, 1, '#16A34A');
+      g.fill(38, 14, 12, 2, '#FDE68A'); g.fill(40, 13, 8, 1, '#FDE68A');
+      g.fill(43, 9, 1, 4, '#A16207'); g.fill(41, 8, 5, 1, '#16A34A');
+      g.fill(54, 16, 6, 1, '#7C2D12'); g.fill(55, 17, 4, 1, '#7C2D12'); g.fill(57, 12, 1, 4, '#F8FAFC'); g.fill(56, 13, 1, 2, '#F8FAFC');
+    } else if (id === 'T3') {
+      g.fill(0, 0, W, 8, '#FED7AA'); g.fill(0, 8, W, 8, '#FDBA74');
+      sun(48, 4, '#F97316');
+      tri(20, 6, 17, '#D97706');
+      for (y = 6; y <= 17; y++) g.fill(20, y, y - 6 + 1, 1, '#B45309');
+      tri(34, 11, 17, '#F59E0B');
+      hills(18, 1, 4, 0, '#FBBF24');
+      hills(21, 1, 7, 3, '#F59E0B');
+      g.fill(52, 12, 2, 7, '#15803D'); g.fill(50, 14, 1, 3, '#15803D'); g.fill(51, 16, 1, 1, '#15803D'); g.fill(55, 13, 1, 3, '#15803D'); g.fill(54, 15, 1, 1, '#15803D');
+    } else if (id === 'T4') {
+      g.fill(0, 0, W, H, '#C7D2FE');
+      cloud(6, 3); cloud(46, 4);
+      tri(18, 3, 18, '#64748B'); tri(18, 3, 6, '#F8FAFC');
+      tri(40, 6, 18, '#94A3B8'); tri(40, 6, 8, '#F8FAFC');
+      tri(56, 9, 18, '#64748B');
+      g.fill(0, 18, W, H - 18, '#4ADE80'); g.fill(0, 18, W, 1, '#22C55E');
+      g.fill(26, 15, 8, 3, '#16A34A'); g.fill(27, 14, 6, 1, '#16A34A');
+      g.fill(28, 15, 1, 1, '#15803D'); g.fill(31, 15, 1, 1, '#15803D'); g.fill(29, 16, 2, 1, '#15803D');
+      g.fill(34, 15, 2, 2, '#86EFAC'); g.fill(35, 15, 1, 1, '#1C1626');
+      g.fill(27, 18, 1, 1, '#86EFAC'); g.fill(32, 18, 1, 1, '#86EFAC');
+    } else {
+      g.fill(0, 0, W, 12, '#1E1B4B'); g.fill(0, 12, W, 8, '#312E81');
+      for (x = 2; x < W; x += 7) g.fill(x, (x * 7) % 9, 1, 1, '#FDE68A');
+      g.fill(50, 2, 4, 4, '#F1F5F9'); g.fill(52, 2, 2, 2, '#1E1B4B');
+      g.fill(18, 10, 28, 10, '#475569');
+      g.fill(14, 6, 7, 14, '#64748B'); g.fill(43, 6, 7, 14, '#64748B'); g.fill(28, 4, 8, 6, '#64748B');
+      for (x = 14; x < 21; x += 2) g.fill(x, 5, 1, 1, '#64748B');
+      for (x = 43; x < 50; x += 2) g.fill(x, 5, 1, 1, '#64748B');
+      for (x = 28; x < 36; x += 2) g.fill(x, 3, 1, 1, '#64748B');
+      g.fill(31, 0, 1, 4, '#CBD5E1'); g.fill(32, 0, 3, 2, '#E11D48');
+      g.fill(16, 9, 2, 2, '#FBBF24'); g.fill(46, 9, 2, 2, '#FBBF24'); g.fill(31, 6, 2, 2, '#FBBF24');
+      g.fill(30, 15, 4, 5, '#1E293B'); g.fill(31, 14, 2, 1, '#1E293B');
+      g.fill(0, 20, W, H - 20, '#1E293B');
+    }
+    return '<svg class="world-scene" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + cellsToRects(g.cells, W, H) + '</svg>';
+  }
+
   return {
     renderLevelIcon: renderLevelIcon,
     renderPixelAvatar: renderPixelAvatar,
     renderPixelIcon: renderPixelIcon,
-    renderTrophy: renderTrophy
+    renderTrophy: renderTrophy,
+    renderWorldScene: renderWorldScene
   };
 })();

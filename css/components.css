@@ -189,7 +189,7 @@
   transform: none !important;
   box-shadow: none !important;
 }
-.btn:focus-visible, .opt:focus-visible, .cat:focus-visible, .mode:focus-visible, .piece:focus-visible {
+.btn:focus-visible, .opt:focus-visible, .sw-node:focus-visible, .mode:focus-visible, .piece:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 3px;
 }
@@ -447,9 +447,7 @@ kbd {
   transform: scale(1.1) rotate(5deg);
 }
 
-/* Category Topics */
-.theme { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
-.theme-h { display: flex; align-items: center; gap: 12px; }
+/* Theme pill */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -461,48 +459,126 @@ kbd {
   background: var(--c);
   box-shadow: 0 2px 8px -2px var(--c);
 }
-.cats {
+/* Worlds: one card per theme, with a pixel landscape on top */
+.worlds {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
 }
-.cat {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
+.world {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
   background: var(--surface-glass);
   backdrop-filter: blur(10px);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--c);
   border-radius: var(--radius-md);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  overflow: hidden;
   box-shadow: var(--shadow-sm);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
 }
-.cat:hover {
-  background: var(--surface2);
-  transform: translateY(-2px);
+.world > :not(.world-scene) { margin-inline: 16px; }
+.world-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 64 / 24;
+  border-bottom: 4px solid var(--c);
+}
+[data-theme="dark"] .world-scene { filter: brightness(0.82) saturate(0.9); }
+.world h3 { margin-top: 6px; font-size: 13px; line-height: 1.7; }
+/* The heading button is the card's one action; its ::after stretches the hit area over the card */
+.world-link { all: unset; cursor: pointer; }
+.world-link::after { content: ""; position: absolute; inset: 0; }
+.world-link:focus-visible { outline: none; }
+.world:has(.world-link:focus-visible) { outline: 3px solid var(--c); outline-offset: 3px; }
+.world:has(.world-link:hover) { transform: translateY(-3px); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 55%, transparent), var(--shadow); }
+.world-n { display: block; margin-bottom: 4px; font-size: 9px; color: var(--c); }
+.world p { font-size: 13.5px; }
+.world footer { display: flex; align-items: center; gap: 12px; }
+.world footer .bar { flex: 1; }
+.world .bar > i, .sw-path .bar > i { background: var(--c); }
+.world-stars { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+
+/* A world's map: banner and the path of sub-worlds */
+.world-hero {
+  overflow: hidden;
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
 }
-.cat .top {
+.world-hero .world-scene { aspect-ratio: 64 / 18; }
+.world-hero-txt { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; }
+.world-hero h1 { font-size: clamp(18px, 4.4vw, 30px); }
+.world-hero .eyebrow { color: var(--c); }
+.sw-path {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 18px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.cat .nm { font-weight: 700; font-size: 15.5px; }
-.cat .lab {
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+/* Dashed trail joining the level badges */
+.sw-path::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 26px;
+  left: 39px;
+  border-left: 4px dashed color-mix(in srgb, var(--c) 45%, transparent);
 }
-.cat .bar > i { background: var(--c); }
-.cat .sub { font-size: 13px; color: var(--muted); }
+.sw-node {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px 14px 14px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+.sw-node:hover { transform: translateX(4px); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 55%, transparent), var(--shadow); }
+.sw-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--c);
+  color: #FFFFFF;
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+  font-size: 11px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000);
+}
+.sw-node.done .sw-num { outline: 3px solid var(--gold); outline-offset: 2px; }
+.sw-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sw-name { font-weight: 700; font-size: 15.5px; }
+.sw-sub { font-size: 13px; color: var(--muted); }
+.stars { display: inline-flex; gap: 2px; }
+.stars .on { color: var(--gold); }
+.stars .off { color: var(--surface3); }
+.sw-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 18px; font-size: 13px; }
+.sw-legend > span { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.sw-legend svg { color: var(--gold); }
+@media (max-width: 480px) {
+  .sw-node { grid-template-columns: auto 1fr; gap: 6px 14px; }
+  .sw-node .stars { grid-column: 2; }
+  .sw-num { width: 44px; height: 44px; font-size: 9px; }
+  .sw-path::before { left: 35px; }
+}
 
 /* Badges & Achievements */
 /* Metal tiers: shared by the achievement cards and the results-screen trophy */
@@ -1569,7 +1645,7 @@ p.rep-bad { color: var(--bad); }
   .hero-grid { grid-template-columns: 1fr; }
   .lvl-card { grid-template-columns: 1fr; }
   .modes, .tips { grid-template-columns: 1fr; }
-  .cats, .brk { grid-template-columns: 1fr; }
+  .brk { grid-template-columns: 1fr; }
   .mascot-banner { grid-template-columns: auto 1fr; }
   .mascot-banner .mascot-action-btn { grid-column: 1 / -1; justify-content: center; }
   .qprompt { font-size: 20px; }

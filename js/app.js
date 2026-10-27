@@ -40,6 +40,7 @@
       best: 0,
       day: { last: '', run: 0, top: 0 },
       cat: {},
+      con: {},
       errs: [],
       badges: {},
       sims: [],
@@ -59,7 +60,9 @@
   // keep only well-formed values so nothing unexpected reaches the HTML or crashes render()
   var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   var ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+  var CON_KEY_RE = /^([a-z]{2,12}):([a-z][a-z0-9-]{1,30})$/;
   function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function cleanStat(c) { return { n: num(c.n, 0), ok: num(c.ok, 0), rec: Array.isArray(c.rec) ? c.rec.map(function (v) { return num(v, 0); }).slice(-10) : [] }; }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function strList(v) { return Array.isArray(v) && v.length <= 50 && v.every(function (x) { return typeof x === 'string' && x.length <= 500; }); }
   function validQ(q) {
@@ -126,7 +129,14 @@
       for (var id in o.cat) {
         var c = o.cat[id];
         if (!GEN.byId(id) || !isObj(c)) continue;
-        f.cat[id] = { n: num(c.n, 0), ok: num(c.ok, 0), rec: Array.isArray(c.rec) ? c.rec.map(function (v) { return num(v, 0); }).slice(-10) : [] };
+        f.cat[id] = cleanStat(c);
+      }
+    }
+    // Per-concept stats ("cat:concept"), used by the sub-worlds of single-category worlds
+    if (isObj(o.con)) {
+      for (var ck in o.con) {
+        var cm = CON_KEY_RE.exec(ck);
+        if (cm && GEN.byId(cm[1]) && isObj(o.con[ck])) f.con[ck] = cleanStat(o.con[ck]);
       }
     }
     if (isObj(o.badges)) for (var b in o.badges) if (ID_RE.test(b) && DATE_RE.test(o.badges[b])) f.badges[b] = o.badges[b];
@@ -154,6 +164,8 @@
     screen: 'home',
     mode: null,
     cat: null,
+    concept: null, // sub-world concept while training one
+    world: null,   // world whose map was opened
     q: null,
     done: false,
     streak: 0,
@@ -224,11 +236,41 @@
 
   // Gamification & Progression
   function level(xp) { var i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1][0]) i++; return i; }
-  function mastery(id) {
-    var c = S.cat[id] || { n: 0, ok: 0, rec: [] }, rec = c.rec || [];
+  function mastery(id) { return masteryOf(S.cat[id]); }
+  function masteryOf(c) {
+    c = c || { n: 0, ok: 0, rec: [] };
+    var rec = c.rec || [];
     var pct = rec.length ? rec.reduce(function (a, b) { return a + b; }, 0) / rec.length : 0;
     var lab = c.n < 3 ? 'Por começar' : pct < 0.5 ? 'A aprender' : (pct < 0.8 || rec.length < 10) ? 'Quase' : 'Dominado';
-    return { n: c.n, pct: pct, lab: lab, done: lab === 'Dominado' };
+    // Stars over the last 10 answers: 1 from 50% (3+ answers), 2 from 70% (6+), 3 from 85% (10)
+    var stars = c.n < 3 ? 0 : pct >= 0.85 && rec.length >= 10 ? 3 : pct >= 0.7 && rec.length >= 6 ? 2 : pct >= 0.5 ? 1 : 0;
+    return { n: c.n, pct: pct, lab: lab, done: lab === 'Dominado', stars: stars };
+  }
+
+  // Worlds: one per theme. The sub-worlds are the theme's categories or, when the theme has a
+  // single category, that category's concepts (only those with questions to train).
+  var WORLDS = [
+    { id: 'T1', n: '1', nome: 'Vale do Pensamento' },
+    { id: 'T2', n: '2', nome: 'Ilhas dos Objetos' },
+    { id: 'T3', n: '3', nome: 'Deserto das Sequências' },
+    { id: 'T4', n: '4', nome: 'Montanha da Tartaruga' },
+    { id: 'Mix', n: 'B', nome: 'Castelo do Mix', bonus: true }
+  ];
+  function worldOf(id) { for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].id === id) return WORLDS[i]; return null; }
+  function themeOf(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i][0] === id) return THEMES[i][1]; return ''; }
+  function subworlds(w) {
+    var cats = GEN.CATS.filter(function (c) { return c.tema === w.id; });
+    if (cats.length > 1) return cats.map(function (c) { return { cat: c.id, concept: null, nome: c.nome, stat: S.cat[c.id] }; });
+    var cat = cats[0].id, has = {};
+    GEN.templates(cat).forEach(function (t) { has[t.concept] = true; });
+    return MISC.CONCEPT_ORDER.filter(function (k) { return has[k]; }).map(function (k) {
+      return { cat: cat, concept: k, nome: MISC.CONCEPTS[k].label, stat: S.con[cat + ':' + k] };
+    });
+  }
+  function starsHTML(n) {
+    var h = '<span class="stars" aria-hidden="true">';
+    for (var i = 0; i < 3; i++) h += '<span class="' + (i < n ? 'on' : 'off') + '">' + PIXEL_ASSETS.renderPixelIcon('star', 16) + '</span>';
+    return h + '</span><span class="fx-sr">' + n + ' de 3 estrelas</span>';
   }
 
   var BADGES = [
@@ -304,6 +346,12 @@
     var c = S.cat[q.cat] || (S.cat[q.cat] = { n: 0, ok: 0, rec: [] });
     c.n++; c.ok += val; c.rec.push(val);
     if (c.rec.length > 10) c.rec.shift();
+    var ck = q.cat + ':' + q.concept;
+    if (typeof q.concept === 'string' && CON_KEY_RE.test(ck)) {
+      var cc = S.con[ck] || (S.con[ck] = { n: 0, ok: 0, rec: [] });
+      cc.n++; cc.ok += val; cc.rec.push(val);
+      if (cc.rec.length > 10) cc.rec.shift();
+    }
     S.total++; S.right += val;
     V.sess.n++; V.sess.ok += val;
 
@@ -474,22 +522,20 @@
     h += '</button>';
     h += '</div></section>';
 
-    // Categorias por Tema
-    h += '<section class="sec"><h2>Treinar por Tema Específico</h2>';
-    THEMES.forEach(function (t) {
-      var cats = GEN.CATS.filter(function (c) { return c.tema === t[0]; });
-      h += '<div class="theme"><div class="theme-h"><span class="pill" style="--c:' + COLORS[t[0]] + '">' + t[0] + '</span><h3>' + esc(t[1]) + '</h3></div><div class="cats">';
-      cats.forEach(function (c) {
-        var m = mastery(c.id), lc = m.done ? 'var(--ok)' : m.lab === 'Por começar' ? 'var(--muted)' : COLORS[t[0]];
-        h += '<button class="cat" data-act="cat" data-id="' + c.id + '" style="--c:' + COLORS[t[0]] + '">';
-        h += '<div class="top"><span class="nm">' + esc(c.nome) + '</span><span class="lab" style="color:' + lc + '">' + m.lab + '</span></div>';
-        h += '<div class="bar"><i style="width:' + Math.round(m.pct * 100) + '%"></i></div>';
-        h += '<span class="sub">' + (m.n ? m.n + ' respondidas · ' + Math.round(m.pct * 100) + '% taxa de acerto' : 'Ainda sem respostas') + '</span>';
-        h += '</button>';
-      });
-      h += '</div></div>';
+    // Mundos (um por tema)
+    h += '<section class="sec"><h2>Explorar os Mundos</h2><div class="worlds">';
+    WORLDS.forEach(function (w) {
+      var subs = subworlds(w), got = 0;
+      subs.forEach(function (s) { got += masteryOf(s.stat).stars; });
+      h += '<article class="world" style="--c:' + COLORS[w.id] + '">';
+      h += PIXEL_ASSETS.renderWorldScene(w.id);
+      h += '<h3><button class="world-link" data-act="world" data-id="' + w.id + '"><span class="world-n">' + (w.bonus ? 'Mundo Bónus' : 'Mundo ' + w.n) + '</span> ' + esc(w.nome) + '</button></h3>';
+      h += '<p class="muted">' + esc(themeOf(w.id)) + ' · ' + subs.length + ' submundo' + (subs.length === 1 ? '' : 's') + '</p>';
+      h += '<footer><span class="world-stars">' + PIXEL_ASSETS.renderPixelIcon('star', 16) + ' ' + got + ' / ' + (subs.length * 3) + '<span class="fx-sr"> estrelas</span></span>';
+      h += '<span class="bar" aria-hidden="true"><i style="width:' + Math.round(got / (subs.length * 3) * 100) + '%"></i></span></footer>';
+      h += '</article>';
     });
-    h += '</section>';
+    h += '</div></section>';
 
     // Histórico de Simulados e relatório cumulativo
     if (S.sims.length) {
@@ -540,7 +586,8 @@
     var q = V.q, c = catOf(q.cat);
     var lv = level(S.xp);
     var h = '<div class="qtop">';
-    h += '<button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">';
+    // Training a sub-world goes back to its world's map
+    h += '<button class="btn ghost" ' + (V.mode === 'cat' && V.world ? 'data-act="world" data-id="' + V.world + '"' : 'data-act="home"') + ' style="min-height:40px;padding:8px 16px;">';
     h += '' + PIXEL_ASSETS.renderPixelIcon('arrow_left', 16) + ' Voltar</button>';
 
     h += '<div class="row" style="align-items:center;">';
@@ -568,7 +615,7 @@
 
     h += '<div class="qhead">';
     h += '<span class="pill" style="--c:' + colorOf(q.cat) + '">' + c.tema + '</span>';
-    h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(c.nome) + '</span>';
+    h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(c.nome) + (V.mode === 'cat' && V.concept && MISC.CONCEPTS[V.concept] ? ' · ' + esc(MISC.CONCEPTS[V.concept].label) : '') + '</span>';
     if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad);border-color:rgba(239,68,68,0.2);">Revisão de Erro</span>';
     h += '</div>';
     return h;
@@ -1114,10 +1161,41 @@
     modalContainer.innerHTML = '';
   }
 
+  // A world's map: its sub-worlds in order along a path, each with up to 3 stars
+  function renderWorld() {
+    var w = worldOf(V.world), subs = subworlds(w), got = 0;
+    subs.forEach(function (s) { got += masteryOf(s.stat).stars; });
+    var h = '<div class="qtop"><button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">' + PIXEL_ASSETS.renderPixelIcon('arrow_left', 16) + ' Mundos</button></div>';
+    h += '<section class="world-hero" style="--c:' + COLORS[w.id] + '">' + PIXEL_ASSETS.renderWorldScene(w.id);
+    h += '<div class="world-hero-txt"><span class="eyebrow">' + (w.bonus ? 'Mundo Bónus' : 'Mundo ' + w.n) + ' · ' + w.id + '</span><h1>' + esc(w.nome) + '</h1>';
+    h += '<p class="muted">' + esc(themeOf(w.id)) + '</p>';
+    h += '<span class="world-stars">' + PIXEL_ASSETS.renderPixelIcon('star', 16) + ' ' + got + ' / ' + (subs.length * 3) + ' estrelas</span></div></section>';
+    h += '<ol class="sw-path" style="--c:' + COLORS[w.id] + '">';
+    subs.forEach(function (s, i) {
+      var m = masteryOf(s.stat);
+      h += '<li><button class="sw-node' + (m.stars === 3 ? ' done' : '') + '" data-act="sub" data-cat="' + s.cat + '"' + (s.concept ? ' data-concept="' + s.concept + '"' : '') + '>';
+      h += '<span class="sw-num">' + w.n + '-' + (i + 1) + '</span>';
+      h += '<span class="sw-body"><span class="sw-name">' + esc(s.nome) + '</span>';
+      h += '<span class="sw-sub">' + (m.n ? m.n + ' respondida' + (m.n === 1 ? '' : 's') + ' · ' + Math.round(m.pct * 100) + '% nas últimas ' + Math.min(10, (s.stat.rec || []).length) : 'Ainda por explorar') + '</span></span>';
+      h += starsHTML(m.stars) + '</button></li>';
+    });
+    h += '</ol>';
+    var star = PIXEL_ASSETS.renderPixelIcon('star', 16);
+    h += '<p class="muted sw-legend"><span>' + star + ' 50% de acerto</span><span>' + star + star + ' 70% em 6 respostas</span><span>' + star + star + star + ' 85% nas últimas 10</span></p>';
+    return h;
+  }
+  function openWorld(id) {
+    if (!worldOf(id)) return;
+    SFX.click();
+    V.world = id; V.screen = 'world'; V.mode = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   var tick = null;
   function render() {
     if (tick) { clearInterval(tick); tick = null; }
-    app.innerHTML = V.screen === 'home' ? renderHome() : V.screen === 'end' ? renderEnd() : V.screen === 'report' ? renderReport() : renderQ();
+    app.innerHTML = V.screen === 'home' ? renderHome() : V.screen === 'world' ? renderWorld() : V.screen === 'end' ? renderEnd() : V.screen === 'report' ? renderReport() : renderQ();
     updateNavAvatar();
 
     if (V.screen === 'q' && V.mode === 'sim') {
@@ -1142,9 +1220,10 @@
   }
 
   // Question Flow Logic
-  function fresher(id) {
-    var q, tries = 0;
-    do { q = GEN.make(id); tries++; } while (V.recent.indexOf(sig(q)) >= 0 && tries < 15);
+  // A question not seen recently; a concept narrows it to one sub-world (only formats this app renders)
+  function fresher(id, concept) {
+    var q, tries = 0, opts = concept ? { concept: concept, kinds: GEN.LEGACY_KINDS } : undefined;
+    do { q = GEN.make(id, opts); tries++; } while (V.recent.indexOf(sig(q)) >= 0 && tries < 15);
     V.recent.push(sig(q)); if (V.recent.length > 30) V.recent.shift();
     return q;
   }
@@ -1176,16 +1255,16 @@
     } else if (V.mode === 'mix') {
       V.q = fresher(GEN.pick(GEN.CATS.filter(function (c) { return c.id !== 'papel'; })).id);
     } else {
-      V.q = fresher(V.cat);
+      V.q = fresher(V.cat, V.concept);
     }
     V.screen = 'q';
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function start(mode, cat) {
+  function start(mode, cat, concept) {
     SFX.click();
-    V.mode = mode; V.cat = cat || null; V.streak = 0; V.sess = { n: 0, ok: 0 }; V.q = null;
+    V.mode = mode; V.cat = cat || null; V.concept = concept || null; V.streak = 0; V.sess = { n: 0, ok: 0 }; V.q = null;
     if (mode === 'sim') {
       var list = [];
       SIM_PLAN.forEach(function (p) { for (var i = 0; i < p[1]; i++) list.push(fresher(p[0])); });
@@ -1238,6 +1317,7 @@
     if (V.screen === 'q' && V.mode === 'sim') persistSim();
     V.screen = 'home';
     V.mode = null;
+    V.world = null;
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1354,7 +1434,9 @@
     else if (a === 'report') openReport();
     else if (a === 'erros-cat') start('erros', b.getAttribute('data-id'));
     else if (a === 'sim' || a === 'mix' || a === 'erros') start(a);
-    else if (a === 'cat') start('cat', b.getAttribute('data-id'));
+    else if (a === 'cat') { V.world = null; start('cat', b.getAttribute('data-id')); }
+    else if (a === 'world') openWorld(b.getAttribute('data-id'));
+    else if (a === 'sub') start('cat', b.getAttribute('data-cat'), b.getAttribute('data-concept'));
     else if (a === 'home') home();
     else if (a === 'opt') choose(+b.getAttribute('data-i'));
     else if (a === 'next') nextQ();
@@ -1465,7 +1547,7 @@
         toast('Este simulado avançou noutro separador. Retoma-o aqui para continuar.');
         render();
       }
-    } else if (V.screen === 'home' || V.screen === 'report') {
+    } else if (V.screen === 'home' || V.screen === 'report' || V.screen === 'world') {
       render();
     }
   });

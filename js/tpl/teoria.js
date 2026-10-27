@@ -236,4 +236,276 @@
       }
     }
   ]);
+
+  // ---------- helpers for the T1 and T4 sub-world packs ----------
+  // One question from a bank of { q, a, d: [[text, tag]], w }.
+  function fromBank(r, Q) {
+    var x = r.pick(Q), ch = [{ t: x.a, ok: true }];
+    for (var i = 0; i < x.d.length; i++) ch.push({ t: x.d[i][0], tag: x.d[i][1] });
+    return { prompt: x.q, code: x.code || null, choices: ch, why: x.w };
+  }
+  function num(v) { return v % 1 === 0 ? String(v) : String(Math.round(v * 10) / 10); }
+  var POLY = { 3: 'triângulo', 5: 'pentágono', 6: 'hexágono', 8: 'octógono', 9: 'eneágono', 10: 'decágono' };
+
+  GEN.register([
+    // =====================================================================
+    // T1 · Pensamento computacional e algoritmos
+    // =====================================================================
+    {
+      id: 'teoria.pensamento.cenarios', cat: 'teoria', concept: 'pensamento', level: 1,
+      formats: ['concept'], variants: 10,
+      desc: 'Decomposição, abstração, reconhecimento de padrões e algoritmos aplicados a situações concretas (TE-1, PA-3).',
+      gen: function (r) {
+        var nm = r.pick(['A Ana', 'O Rui', 'A Inês', 'O Tiago', 'A Marta']);
+        var T = [['Decomposição', 'TE-1'], ['Abstração', 'TE-1'], ['Reconhecimento de padrões', 'TE-1'], ['Algoritmo', '']];
+        function terms(ok) { var d = []; for (var i = 0; i < T.length; i++) if (T[i][0] !== ok) d.push(T[i]); return d; }
+        return fromBank(r, [
+          { q: nm + ' vai organizar uma festa e divide a tarefa em escolher a data, fazer a lista de convidados e tratar da comida. Que técnica está a usar?', a: 'Decomposição', d: terms('Decomposição'),
+            w: 'Dividir um problema grande em subproblemas mais pequenos, que se resolvem um de cada vez, é decompor.' },
+          { q: 'O mapa do metro mostra só as estações e as ligações entre elas, sem ruas nem distâncias reais. Isto é um exemplo de…', a: 'Abstração', d: terms('Abstração'),
+            w: 'Abstrair é ficar só com a informação que interessa para o objetivo (aqui, como ir de uma estação a outra) e ignorar o resto.' },
+          { q: nm + ' repara que calcular a média das notas de três turmas diferentes segue sempre os mesmos passos, só mudam os valores. Isto é…', a: 'Reconhecimento de padrões', d: terms('Reconhecimento de padrões'),
+            w: 'Reconhecer padrões é ver que problemas diferentes têm a mesma estrutura, o que permite reutilizar a mesma solução (por exemplo, uma função).' },
+          { q: 'Uma receita com passos numerados, que termina sempre e não deixa dúvidas sobre o que fazer em cada passo, é um exemplo de…', a: 'Algoritmo', d: terms('Algoritmo'),
+            w: 'Um algoritmo é uma sequência finita de passos bem definidos que resolve um problema.' },
+          { q: 'Num jogo de xadrez em computador, cada peça é guardada só pelo tipo e pela posição, sem o material ou o peso da peça real. Que técnica é esta?', a: 'Abstração', d: terms('Abstração'),
+            w: 'Guardar apenas os dados relevantes para o jogo (tipo e posição) e descartar os pormenores físicos é abstração.' },
+          { q: 'Qual destas características NÃO é obrigatória num algoritmo?', a: 'Estar escrito numa linguagem de programação',
+            d: [['Ter um número finito de passos', ''], ['Cada passo estar bem definido, sem ambiguidade', ''], ['Terminar e produzir um resultado', '']],
+            w: 'Um algoritmo pode ser descrito em português, em pseudocódigo ou num fluxograma. O que é obrigatório é ser finito, não ambíguo e terminar.' },
+          { q: 'Antes de escrever código, descrever a solução em passos em português (pseudocódigo) serve sobretudo para…', a: 'Pensar no algoritmo sem se preocupar com a sintaxe da linguagem',
+            d: [['Fazer o programa correr mais depressa', ''], ['Evitar ter de testar o programa', 'PA-3'], ['Substituir o interpretador de Python', 'TE-2']],
+            w: 'O pseudocódigo separa o raciocínio (o algoritmo) dos pormenores da linguagem. Depois ainda é preciso escrever o código e testá-lo.' },
+          { q: 'Qual é a ordem mais sensata para resolver um problema de programação?', a: 'Perceber o problema, desenhar o algoritmo, escrever o código e testar',
+            d: [['Escrever o código, testar e só depois perceber o problema', ''], ['Desenhar o algoritmo, testar e depois perceber o problema', ''], ['Testar, escrever o código e desenhar o algoritmo no fim', '']],
+            w: 'Só se consegue desenhar uma solução depois de perceber o problema; o código implementa o algoritmo e os testes confirmam que está certo.' },
+          { q: 'Uma função dá o resultado certo para o exemplo do enunciado, mas falha noutros valores. Ela está correta?', a: 'Não: tem de funcionar para todas as entradas válidas',
+            d: [['Sim, porque o exemplo do enunciado deu certo', 'PA-3'], ['Sim, desde que não dê erro de sintaxe', ''], ['Só se for curta', '']],
+            w: 'Um exemplo não prova que o algoritmo está certo. Testa vários casos, incluindo os limites (0, valores negativos, strings vazias).' },
+          { q: nm + ' quer calcular o troco numa máquina de venda e pensa primeiro em «quantas moedas de 2 €», depois «de 1 €», e assim por diante. Cada uma destas perguntas é…', a: 'Um subproblema obtido por decomposição',
+            d: [['Uma abstração do problema', 'TE-1'], ['Um padrão sem relação com o problema', 'TE-1'], ['Um erro de sintaxe', '']],
+            w: 'Dividir «calcular o troco» em perguntas mais pequenas, uma por moeda, é decomposição.' }
+        ]);
+      }
+    },
+    {
+      id: 'teoria.ident.validos', cat: 'teoria', concept: 'ident', level: 1,
+      formats: ['concept'],
+      desc: 'Regras dos identificadores: começar por letra ou _, sem espaços, hífens ou símbolos, e sem palavras reservadas (VA-9).',
+      gen: function (r) {
+        var OK = ['nota_final', '_total', 'x2', 'idadeAluno', 'media3', 'contador', 'soma_total', 'valor_max', '_tmp', 'N', 'lado2', 'num_alunos'];
+        var BAD = [
+          ['2x', 'começa por um algarismo', ''], ['3lados', 'começa por um algarismo', ''], ['nota final', 'tem um espaço', ''], ['nota-final', 'tem um hífen, que Python lê como o operador menos', ''],
+          ['for', 'é uma palavra reservada', 'VA-9'], ['while', 'é uma palavra reservada', 'VA-9'], ['if', 'é uma palavra reservada', 'VA-9'], ['def', 'é uma palavra reservada', 'VA-9'],
+          ['True', 'é uma palavra reservada', 'VA-9'], ['valor$', 'tem o símbolo $', ''], ['total!', 'tem o símbolo !', ''], ['return', 'é uma palavra reservada', 'VA-9']
+        ];
+        var good = r.shuffle(OK), bad = r.shuffle(BAD), ch = [], why;
+        var rules = 'Um identificador começa por uma letra ou _, continua com letras, algarismos ou _, e não pode ser uma palavra reservada.';
+        if (r.chance(0.5)) {
+          ch.push({ t: good[0], ok: true });
+          for (var i = 0; i < 3; i++) ch.push({ t: bad[i][0], tag: bad[i][2] });
+          why = rules + ' ' + good[0] + ' cumpre as regras; ' + bad[0][0] + ' ' + bad[0][1] + ', ' + bad[1][0] + ' ' + bad[1][1] + ' e ' + bad[2][0] + ' ' + bad[2][1] + '.';
+          return { prompt: 'Qual destes nomes pode ser usado como nome de variável em Python?', code: null, choices: ch, why: why };
+        }
+        ch.push({ t: bad[0][0], ok: true });
+        for (var j = 0; j < 3; j++) ch.push({ t: good[j], tag: '' });
+        why = rules + ' ' + bad[0][0] + ' não pode ser usado porque ' + bad[0][1] + '. Os outros (' + good.slice(0, 3).join(', ') + ') são válidos.';
+        return { prompt: 'Qual destes nomes NÃO pode ser usado como nome de variável em Python?', code: null, choices: ch, why: why };
+      }
+    },
+    {
+      id: 'teoria.interp.instrucoes', cat: 'teoria', concept: 'interp', level: 1,
+      formats: ['concept'], variants: 7,
+      desc: 'Interpretador, tipos de instrução (atribuição, controlo, entrada e saída), pass e quando os erros aparecem (TE-2, TE-6, TE-7, ER-3).',
+      gen: function (r) {
+        var x = r.name('num'), k = r.int(2, 9);
+        return fromBank(r, [
+          { q: 'Como é que o Python executa um programa?', a: 'O interpretador lê e executa as instruções uma de cada vez, pela ordem',
+            d: [['É compilado para código máquina e só depois corre', 'TE-2'], ['Executa todas as linhas ao mesmo tempo', 'VA-5'], ['Executa primeiro as funções e depois o resto', '']],
+            w: 'Python é interpretado: as instruções correm uma a uma, de cima para baixo (salvo quando o controlo de fluxo manda saltar ou repetir).' },
+          { q: 'Qual destas instruções altera o valor de uma variável?', a: x + ' = ' + x + ' + ' + k,
+            d: [['if ' + x + ' > ' + k + ':', 'TE-7'], ['print(' + x + ' + ' + k + ')', ''], [x + ' == ' + k, 'TE-7']],
+            w: 'Só a atribuição (=) muda o valor guardado. Uma condição ou um == apenas calcula True ou False, e print só mostra.' },
+          { q: 'O que faz a instrução pass?', a: 'Nada: ocupa o lugar de um bloco que ainda está vazio',
+            d: [['Salta para a volta seguinte do ciclo', 'TE-6'], ['Termina o programa', 'TE-6'], ['Passa o valor para a função seguinte', '']],
+            w: 'pass não faz nada. Serve para um bloco (de um if, def ou ciclo) que tem de existir mas ainda não tem instruções.' },
+          { q: 'A linha 5 de um programa tem uma divisão por zero. O que acontece às linhas 1 a 4?', a: 'Correm normalmente; o erro só aparece quando a linha 5 é executada',
+            d: [['Nenhuma corre: o erro é detetado antes de o programa começar', 'ER-3'], ['Correm, mas sem mostrar nada', ''], ['O Python ignora a linha 5 e continua', '']],
+            w: 'Erros de execução (como ZeroDivisionError) só aparecem quando a linha corre, por isso o que está antes já foi executado.' },
+          { q: 'A linha 5 de um programa tem um erro de sintaxe (falta um parêntesis). O que acontece às linhas 1 a 4?', a: 'Nenhuma corre: o programa inteiro é verificado antes de começar',
+            d: [['Correm normalmente e só depois aparece o erro', 'ER-3'], ['Correm, e a linha 5 é ignorada', ''], ['Só corre a linha 1', '']],
+            w: 'Antes de executar, o interpretador lê o ficheiro todo; um SyntaxError impede que qualquer linha corra.' },
+          { q: 'Na instrução if ' + x + ' > ' + k + ':, o que acontece ao valor de ' + x + '?', a: 'Nada: a condição só é avaliada para True ou False',
+            d: [['Passa a ser maior do que ' + k, 'TE-7'], ['Passa a valer ' + k, 'TE-7'], ['Passa a valer True', '']],
+            w: 'Uma condição compara valores mas não os altera. Para mudar ' + x + ' é preciso uma atribuição.' },
+          { q: 'while, if e for são instruções de que tipo?', a: 'De controlo de fluxo: decidem que instruções correm e quantas vezes',
+            d: [['De atribuição', ''], ['De entrada de dados', ''], ['Funções do módulo math', '']],
+            w: 'As instruções de controlo de fluxo escolhem (if) ou repetem (while, for) blocos de código; não guardam valores nem leem dados.' }
+        ]);
+      }
+    },
+    {
+      id: 'teoria.objeto.identidade', cat: 'teoria', concept: 'objeto', level: 2,
+      formats: ['concept'], variants: 5,
+      desc: 'Objetos com identidade, tipo e valor; == e is; tipos imutáveis; métodos que devolvem objetos novos (TE-3, ST-5, TU-3).',
+      gen: function (r) {
+        var w = r.pick(['gato', 'mesa', 'barco', 'livro']), a = r.int(1, 9), b = r.int(10, 30);
+        return fromBank(r, [
+          { q: 'Todos os objetos em Python têm…', a: 'Identidade, tipo e valor',
+            d: [['Só valor', ''], ['Tipo e valor, mas só as variáveis têm identidade', 'TE-3'], ['Nome, tipo e tamanho', '']],
+            w: 'Cada objeto tem uma identidade (que id() mostra), um tipo (que type() mostra) e um valor.' },
+          { q: 'Qual é a diferença entre == e is?', a: '== compara os valores; is verifica se são o mesmo objeto',
+            d: [['São sinónimos', 'TE-3'], ['== compara a identidade e is compara os valores', 'TE-3'], ['is só funciona com números', '']],
+            w: 'a == b pergunta se os valores são iguais; a is b pergunta se os dois nomes apontam para o mesmo objeto (mesma identidade).' },
+          { q: 'Depois de a = (' + a + ', ' + b + ') e b = a, quanto vale a is b?', a: 'True: os dois nomes apontam para o mesmo tuplo',
+            d: [['False: são duas variáveis diferentes', 'TE-3'], ['Dá erro, porque is só compara números', ''], ['(' + a + ', ' + b + ')', '']],
+            w: 'b = a não copia o tuplo: faz o nome b apontar para o mesmo objeto, por isso a is b é True.' },
+          { q: 'Quais destes tipos são imutáveis (o objeto não pode ser alterado depois de criado)?', a: 'int, float, str e tuple',
+            d: [['Só int e float; as strings mudam letra a letra', 'ST-6'], ['Nenhum: qualquer objeto pode ser alterado', 'TU-3'], ['Só tuple', '']],
+            w: 'Números, strings e tuplos são imutáveis: «alterar» uma variável destes tipos cria um objeto novo e muda o nome para ele.' },
+          { q: 'Depois de s = ' + "'" + w + "'" + ' e s.upper(), quanto vale s?', a: "'" + w + "': o método devolveu uma string nova, que não foi guardada",
+            d: [["'" + w.toUpperCase() + "'", 'ST-5'], ['None', ''], ['Dá erro, porque as strings são imutáveis', 'ST-6']],
+            w: 'As strings são imutáveis, por isso upper() não muda s: devolve uma string nova. Para a guardar seria preciso s = s.upper().' }
+        ]);
+      }
+    },
+
+    // =====================================================================
+    // T4 · math, random e turtle
+    // =====================================================================
+    {
+      id: 'turtle.math.float', cat: 'turtle', concept: 'math-float', level: 2,
+      formats: ['mc', 'output'], variants: 6,
+      desc: 'Funções do módulo math: sqrt e pow devolvem float, floor e ceil com negativos, trigonometria em radianos, pi (MO-4, MO-5, AR-2).',
+      gen: function (r) {
+        var k = r.int(0, 5), imp = r.pick([['import math', 'math.'], ['import math as m', 'm.']]), p = imp[1], x = r.name('num');
+        if (k === 0) {
+          var sq = r.pick([4, 9, 16, 25, 36, 49, 64, 81, 100]);
+          return { code: [imp[0], x + ' = ' + sq, 'print(' + p + 'sqrt(' + x + '))'], distractors: [{ t: String(Math.sqrt(sq)), tag: 'MO-4' }],
+            why: 'sqrt devolve sempre um float, mesmo quando a raiz é exata: ' + p + 'sqrt(' + sq + ') mostra ' + Math.sqrt(sq) + '.0.' };
+        }
+        if (k === 1) {
+          var v = r.int(1, 9) + 0.5;
+          return { code: [imp[0], x + ' = -' + v, 'print(' + p + 'floor(' + x + '), ' + p + 'ceil(' + x + '))'],
+            distractors: [{ t: '-' + Math.floor(v) + ' -' + Math.floor(v), tag: 'AR-2' }, { t: '-' + Math.ceil(v) + ' -' + Math.ceil(v), tag: '' }, { t: '-' + Math.floor(v) + ' -' + Math.ceil(v), tag: 'AR-2' }],
+            why: 'floor arredonda para baixo (para menos infinito) e ceil para cima: com -' + v + ', floor dá -' + Math.ceil(v) + ' e ceil dá -' + Math.floor(v) + '.' };
+        }
+        if (k === 2) {
+          var b = r.int(2, 5), e = r.int(2, 4);
+          return { code: [imp[0], 'print(' + p + 'pow(' + b + ', ' + e + '))'], distractors: [{ t: String(Math.pow(b, e)), tag: 'MO-4' }, { t: String(b * e) + '.0', tag: '' }],
+            why: p + 'pow devolve sempre float: ' + p + 'pow(' + b + ', ' + e + ') mostra ' + Math.pow(b, e) + '.0. (O operador ' + b + ' ** ' + e + ' é que daria o int ' + Math.pow(b, e) + '.)' };
+        }
+        if (k === 3) {
+          return { code: [imp[0], 'print(' + p + 'sin(0), ' + p + 'cos(0))'], distractors: [{ t: '0 1', tag: 'MO-4' }, { t: '1.0 0.0', tag: '' }],
+            why: 'As funções trigonométricas do math trabalham em radianos e devolvem float: sin(0) é 0.0 e cos(0) é 1.0.' };
+        }
+        if (k === 4) {
+          var d = r.pick([1, 2, 3]);
+          return { code: [imp[0], 'print(round(' + p + 'pi, ' + d + '))'], distractors: [{ t: '3', tag: '' }, { t: (3.14159).toFixed(d + 1), tag: '' }],
+            why: p + 'pi vale 3.141592653589793; round(…, ' + d + ') deixa ' + d + ' casa' + (d > 1 ? 's' : '') + ' decimal' + (d > 1 ? 'is' : '') + ': ' + (Math.round(Math.PI * Math.pow(10, d)) / Math.pow(10, d)) + '.' };
+        }
+        var sq2 = r.pick([4, 9, 16, 25]), mul = r.int(2, 4);
+        return { code: [imp[0], x + ' = ' + p + 'sqrt(' + sq2 + ') * ' + mul, 'print(' + x + ', type(' + x + ') == float)'], distractors: [{ t: (Math.sqrt(sq2) * mul) + ' False', tag: 'MO-4' }],
+          why: p + 'sqrt devolve float, e um float vezes um int continua float: ' + x + ' vale ' + (Math.sqrt(sq2) * mul) + '.0.' };
+      }
+    },
+    {
+      id: 'turtle.random.limites', cat: 'turtle', concept: 'random', level: 2,
+      formats: ['concept'], variants: 5,
+      desc: 'random.randint inclui os dois extremos; random.random, random.choice e simulação de um dado (MO-3, RG-1).',
+      gen: function (r) {
+        var a = r.int(1, 5), b = a + r.int(3, 10), f = r.pick([6, 8, 10, 12, 20]), v = r.name('num');
+        return fromBank(r, [
+          { q: 'Que valores pode mostrar print(random.randint(' + a + ', ' + b + '))?', a: 'Qualquer inteiro de ' + a + ' a ' + b + ', incluindo o ' + a + ' e o ' + b,
+            d: [['Qualquer inteiro de ' + a + ' a ' + (b - 1) + ': o ' + b + ' fica de fora, como no range', 'MO-3'], ['Qualquer número real entre ' + a + ' e ' + b, ''], ['Qualquer inteiro de ' + (a + 1) + ' a ' + (b - 1), '']],
+            w: 'Ao contrário do range, randint(a, b) inclui os dois extremos: pode devolver ' + a + ', ' + b + ' ou qualquer inteiro entre eles.' },
+          { q: 'Qual destas linhas simula um dado de ' + f + ' faces (valores de 1 a ' + f + ')?', a: v + ' = random.randint(1, ' + f + ')',
+            d: [[v + ' = random.randint(1, ' + (f + 1) + ')', 'MO-3'], [v + ' = random.randint(0, ' + f + ')', 'RG-2'], [v + ' = random.randint(1, ' + (f - 1) + ')', 'RG-1']],
+            w: 'randint inclui os extremos, por isso randint(1, ' + f + ') dá exatamente os valores de 1 a ' + f + '.' },
+          { q: 'O que devolve random.random()?', a: 'Um float maior ou igual a 0 e menor do que 1',
+            d: [['Um inteiro, 0 ou 1', ''], ['Um float entre 0 e 1, incluindo o 1', 'MO-3'], ['Um inteiro aleatório sem limites', '']],
+            w: 'random.random() devolve um float no intervalo [0, 1): pode dar 0.0, mas nunca 1.0.' },
+          { q: 'Com t = (' + a + ', ' + b + ', ' + (a + b) + '), o que faz random.choice(t)?', a: 'Devolve um dos elementos de t, escolhido ao acaso',
+            d: [['Baralha os elementos de t', 'TU-3'], ['Devolve um índice ao acaso entre 0 e 2', ''], ['Devolve um inteiro ao acaso entre ' + a + ' e ' + (a + b), '']],
+            w: 'choice escolhe um elemento da sequência. Não altera t (os tuplos são imutáveis) nem devolve índices.' },
+          { q: 'Depois de ' + v + ' = random.randint(' + a + ', ' + b + '), qual destas condições é sempre verdadeira?', a: v + ' >= ' + a + ' and ' + v + ' <= ' + b,
+            d: [[v + ' >= ' + a + ' and ' + v + ' < ' + b, 'MO-3'], [v + ' > ' + a + ' and ' + v + ' < ' + b, ''], [v + ' == ' + a + ' or ' + v + ' == ' + b, '']],
+            w: 'randint(' + a + ', ' + b + ') pode devolver os dois extremos, por isso só ' + a + ' <= ' + v + ' <= ' + b + ' é garantido.' }
+        ]);
+      }
+    },
+    {
+      id: 'turtle.cmds.estado', cat: 'turtle', concept: 'turtle', level: 2,
+      formats: ['concept'],
+      desc: 'Simular comandos turtle (forward, left, right) e indicar a posição e a direção finais (MO-6).',
+      gen: function (r) {
+        var t = r.pick(['t', 'tart', 'caneta']), n = r.int(3, 5), cmds = [], code = ['import turtle', t + ' = turtle.Turtle()'], i;
+        for (i = 0; i < n; i++) {
+          if (i % 2 === 0) cmds.push(['forward', r.pick([50, 100, 150])]);
+          else cmds.push([r.pick(['left', 'right']), r.pick([90, 90, 180, 45])]);
+        }
+        if (cmds[cmds.length - 1][0] === 'forward' && r.chance(0.5)) cmds.push([r.pick(['left', 'right']), 90]);
+        for (i = 0; i < cmds.length; i++) code.push(t + '.' + cmds[i][0] + '(' + cmds[i][1] + ')');
+        var ok = h.turtleText(h.turtle(cmds)), seen = {}, ch = [{ t: ok, ok: true }];
+        seen[ok] = 1;
+        function add(st, tag) { var s = h.turtleText(st); if (!seen[s]) { seen[s] = 1; ch.push({ t: s, tag: tag }); } }
+        add(h.turtle(cmds, { swapTurns: true }), 'MO-6');
+        var end = h.turtle(cmds);
+        add({ x: end.x, y: end.y, h: (end.h + 90) % 360 }, '');
+        add({ x: end.y, y: end.x, h: end.h }, '');
+        add({ x: -end.x, y: end.y, h: (end.h + 180) % 360 }, '');
+        add({ x: end.x, y: -end.y, h: (360 - end.h) % 360 }, '');
+        return {
+          prompt: 'A tartaruga começa em (0, 0), virada para a direita (0°). Os ângulos contam no sentido contrário ao dos ponteiros do relógio (90° é para cima). Depois deste código, onde fica e para onde aponta?',
+          code: code, choices: ch.slice(0, 4),
+          why: 'left roda no sentido contrário ao dos ponteiros (soma ao ângulo) e right no sentido dos ponteiros (subtrai). forward anda na direção atual. Seguindo os comandos um a um, a tartaruga acaba em ' + ok + '.'
+        };
+      }
+    },
+    {
+      id: 'turtle.poligono.angulo', cat: 'turtle', concept: 'turtle', level: 2,
+      formats: ['concept'],
+      desc: 'Ângulo externo de um polígono regular (360 / n) e figura desenhada por um ciclo turtle (MO-7).',
+      gen: function (r) {
+        var n = r.pick([3, 5, 6, 8, 9, 10]), t = r.pick(['t', 'tart']), lado = r.pick([50, 80, 100]), ext = 360 / n, inn = 180 - ext;
+        if (r.chance(0.5)) {
+          return {
+            prompt: 'Para desenhar um ' + POLY[n] + ' regular, que valor deve ficar no lugar de ___?',
+            code: ['import turtle', t + ' = turtle.Turtle()', 'for i in range(' + n + '):', '    ' + t + '.forward(' + lado + ')', '    ' + t + '.left(___)'],
+            choices: [{ t: (ext % 1 === 0 ? String(ext) : '360 / ' + n), ok: true }, { t: num(inn), tag: 'MO-7' }, { t: '360', tag: '' }, { t: String(n * 10), tag: '' }],
+            why: 'Em cada vértice a tartaruga roda o ângulo externo, 360 / ' + n + ' = ' + num(ext) + '°, para dar uma volta completa ao fim de ' + n + ' lados. O ângulo interno (' + num(inn) + '°) não fecha a figura.'
+          };
+        }
+        var other = r.shuffle([3, 5, 6, 8, 9, 10].filter(function (m) { return m !== n; }));
+        return {
+          prompt: 'Que figura desenha este código?',
+          code: ['import turtle', t + ' = turtle.Turtle()', 'for i in range(' + n + '):', '    ' + t + '.forward(' + lado + ')', '    ' + t + '.left(' + (ext % 1 === 0 ? String(ext) : '360 / ' + n) + ')'],
+          choices: [{ t: 'Um ' + POLY[n] + ' regular', ok: true }, { t: 'Um ' + POLY[other[0]] + ' regular', tag: 'MO-7' }, { t: 'Um ' + POLY[other[1]] + ' regular', tag: '' }, { t: 'Uma linha reta', tag: '' }],
+          why: 'O ciclo repete ' + n + ' vezes «avança e roda ' + num(ext) + '°». Como ' + n + ' × ' + num(ext) + ' = 360, a tartaruga fecha um ' + POLY[n] + ' regular.'
+        };
+      }
+    },
+    {
+      id: 'turtle.imports.formas', cat: 'turtle', concept: 'imports', level: 1,
+      formats: ['mc', 'traceback'], variants: 8,
+      desc: 'import math, import math as m, from math import f e from math import *: que nomes ficam definidos (MO-1, MO-2).',
+      gen: function (r, fmt) {
+        var fn = r.pick([['sqrt', r.pick([16, 25, 36, 49])], ['floor', r.pick(['2.7', '5.5', '8.9'])], ['ceil', r.pick(['2.1', '4.3', '7.6'])]]);
+        var S = [
+          { imp: 'import math', ok: 'math.' + fn[0], bad: fn[0], tag: 'MO-1', why: 'import math só cria o nome math; as funções usam-se com o prefixo: math.' + fn[0] + '.' },
+          { imp: 'import math as m', ok: 'm.' + fn[0], bad: 'math.' + fn[0], tag: 'MO-2', why: 'import math as m cria só o nome m; o nome math não fica definido.' },
+          { imp: 'from math import ' + fn[0], ok: fn[0], bad: 'math.' + fn[0], tag: 'MO-2', why: 'from math import ' + fn[0] + ' traz só a função ' + fn[0] + '; o nome math não fica definido.' },
+          { imp: 'from math import *', ok: fn[0], bad: 'math.' + fn[0], tag: 'MO-2', why: 'from math import * traz todas as funções sem prefixo, mas não cria o nome math.' }
+        ];
+        var s = r.pick(S), err = fmt === 'traceback' || r.chance(0.4), x = r.name('num');
+        var call = (err ? s.bad : s.ok) + '(' + x + ')', good = s.ok + '(' + x + ')';
+        var res = h.run([s.imp, x + ' = ' + fn[1], 'print(' + good + ')']);
+        return {
+          code: [s.imp, x + ' = ' + fn[1], 'print(' + call + ')'],
+          distractors: err ? [{ t: h.noErrText(res.text), tag: s.tag }] : [{ t: h.errText('NameError'), tag: s.tag === 'MO-1' ? 'MO-2' : 'MO-1' }],
+          why: s.why + (err ? ' Por isso ' + call + ' dá NameError na linha 3.' : ' Por isso ' + call + ' funciona e mostra ' + res.text + '.')
+        };
+      }
+    }
+  ]);
 })();
