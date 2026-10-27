@@ -1,0 +1,5 @@
+# Material de estudo (direitos de autor do curso) e ficheiros que não fazem parte do site
+*.pdf
+reports/
+research_notes/
+README.md
