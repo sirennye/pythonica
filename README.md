@@ -41,13 +41,23 @@ css/
 js/
   sfx.js              Sintetizador de som chiptune
   pixel-assets.js     Motor de pixel art: avatares, insígnias de nível, troféus e ícones
-  questions.js        Gerador procedimental de perguntas
+  misconceptions.js   Catálogo de conceções erradas, conceitos com pré-requisitos e cartões de feedback
+  pymini.js           Mini-interpretador do subconjunto de Python do exame, com simulação de conceções erradas
+  questions.js        Motor de perguntas com semente: categorias, templates, construção, validação e correção
+  adapt.js            Modelo de aprendizagem: Elo por conceito, níveis, revisão espaçada e rotação de formatos
+  tpl/
+    expr.js           Operadores, precedência e print; tipos, conversões e input
+    flow.js           if/elif/else, while, break e continue; range, for e acumuladores
+    seq.js            Strings (índices, fatias, métodos) e tuplos
+    func.js           Funções: parâmetros, escopo, retorno e valores por omissão
+    teoria.js         Conceitos teóricos, ciclos fixos e variáveis, espaços de nomes e imports
   report.js           Análise do relatório cumulativo: conceitos, erros recorrentes, evolução e prioridades
   fx.js               Motor de partículas e celebrações em pixel art
   app.js              Estado, gamificação, ecrãs e eventos
 ```
 
-Os scripts são carregados por ordem e partilham cinco globais (`SFX`, `PIXEL_ASSETS`, `GEN`, `REPORT`, `FX`) e a função `launchConfetti`. Assim, o projeto
+Os scripts são carregados por ordem e partilham oito globais (`SFX`, `PIXEL_ASSETS`, `MISC`, `PYMINI`, `GEN`, `ADAPT`,
+`REPORT`, `FX`) e a função `launchConfetti`. Os pacotes em `js/tpl/` registam os seus templates com `GEN.register`. Assim, o projeto
 funciona aberto diretamente do disco, sem servidor.
 
 ## Como correr
@@ -58,3 +68,9 @@ Abre o `index.html` no navegador, ou serve a pasta localmente:
 python3 -m http.server 8000
 # depois abre http://localhost:8000
 ```
+
+## Publicação
+
+O site está em [pythonica.vercel.app](https://pythonica.vercel.app). O projeto Vercel está ligado a este repositório:
+cada push para `main` publica em produção, e os pushes para outros ramos criam uma pré-visualização. O
+`.vercelignore` deixa de fora o PDF do curso e as notas que não fazem parte do site.
