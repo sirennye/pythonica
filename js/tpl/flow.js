@@ -1347,6 +1347,62 @@
         }
         return { code: code, trace: trv, mis: ['RG-1'], blank: { line: fl }, distractors: ds, prompt: ask(r, fmt), why: why };
       }
+    },
+    {
+      id: 'cond.while.destrutivo', cat: 'cond', concept: 'while', level: 2,
+      formats: ['mc', 'output', 'trace'],
+      desc: 'Ciclo while com continue, decrementos e acumulações (Questão 7 do exame e variantes).',
+      gen: function (r, fmt) {
+        var n = r.name('num'), s = r.name('acc');
+        var initN = r.pick([6, 4, 8, 5, 7]);
+        var mod = 2;
+        var code = [
+          n + ' = ' + initN,
+          s + ' = 0',
+          'while ' + n + ' > 0:',
+          I1 + n + ' = ' + n + ' - 1',
+          I1 + 'if ' + n + ' % ' + mod + ' == 0:',
+          I2 + n + ' = ' + n + ' - 1',
+          I2 + 'continue',
+          I1 + s + ' = ' + s + ' + ' + n,
+          'print((' + n + ', ' + s + '))'
+        ];
+        var tn = initN, ts = 0;
+        while (tn > 0) {
+          tn = tn - 1;
+          if (tn % mod === 0) {
+            tn = tn - 1;
+            continue;
+          }
+          ts = ts + tn;
+        }
+        var targetTuple = '(' + tn + ', ' + ts + ')';
+        var badS = 0, bn = initN;
+        while (bn > 0) {
+          bn = bn - 1;
+          if (bn % mod === 0) bn = bn - 1;
+          badS = badS + bn;
+        }
+        var distractors = [
+          { t: '(0, ' + ts + ')', tag: 'WH-5' },
+          { t: '(0, ' + (ts + 1) + ')', tag: 'WH-1' },
+          { t: '(-1, ' + (ts + 1) + ')', tag: 'WH-2' },
+          { t: '(' + tn + ', ' + badS + ')', tag: 'WH-4' }
+        ];
+        var why = 'Simulação passo a passo do ciclo while:\n' +
+          '1. ' + n + ' começa em ' + initN + ' e ' + s + ' em 0.\n' +
+          '2. Em cada volta decrementa ' + n + ' em 1.\n' +
+          '3. Se ' + n + ' % 2 == 0, decrementa ' + n + ' mais uma vez e o continue salta a instrução ' + s + ' = ' + s + ' + ' + n + '.\n' +
+          '4. Na última volta em que ' + n + ' é 1, passa a 0 (que é par!), volta a ser decrementado para -1 e o continue termina a volta.\n' +
+          '5. Como -1 > 0 é falso, o ciclo termina e o tuplo final impresso é ' + targetTuple + '.';
+        return {
+          code: code,
+          trace: [n, s],
+          distractors: distractors,
+          prompt: ask(r, fmt),
+          why: why
+        };
+      }
     }
   ]);
 

@@ -701,6 +701,149 @@
         for (var i = 0; i < x.d.length; i++) ch.push({ t: x.d[i][0], tag: x.d[i][1] });
         return { prompt: x.q, code: null, choices: ch, why: x.w };
       }
+    },
+
+    // =====================================================================
+    // TUPLOS
+    // =====================================================================
+    {
+      id: 'tup.teoria.imutavel', cat: 'tup', concept: 'immut', level: 1,
+      formats: ['concept'], variants: 4,
+      desc: 'Imutabilidade de tuplos e strings vs instrução destrutiva de atribuição (Questão 3 do exame e variantes).',
+      gen: function (r) {
+        var Q = [
+          // Variante 0: Questão 3 original do exame
+          {
+            q: 'Considere as propriedades dos tipos str e tuple e o conceito de instrução destrutiva em Python. Qual das seguintes opções está correta?',
+            a: 'A instrução de atribuição é destrutiva porque substitui (destrói) a associação anterior do nome da variável no espaço de nomes por uma referência para um novo objeto, embora os objetos str e tuple em si sejam imutáveis e não permitam a modificação direta dos seus elementos por índice.',
+            d: [
+              ['Como str e tuple são tipos imutáveis, uma variável associada a um tuplo não pode sofrer uma instrução destrutiva de reatribuição (como t = t + (1,)).', 'TU-5'],
+              ['Os objetos do tipo tuple são imutáveis, mas os objetos do tipo str permitem a substituição direta de caracteres individuais através de indexação (por exemplo, s[0] = \'a\').', 'ST-6'],
+              ['Para definir um objeto do tipo tuple com apenas um elemento (por exemplo, o inteiro 5), basta envolver o valor entre parênteses (5).', 'TU-1']
+            ],
+            w: 'A atribuição (=) é uma instrução destrutiva para o espaço de nomes: destrói a ligação anterior do nome da variável e aponta-a para um novo objeto. No entanto, os objetos str e tuple são imutáveis: não podem ser modificados no lugar (s[0]=\'a\' e t[0]=1 dão TypeError). Para criar um tuplo de um só elemento é mandatória a vírgula: (5,).'
+          },
+          // Variante 1: Reatribuição vs mutação no local
+          {
+            q: 'Qual é a diferença entre reatribuição de variável e mutação de objeto em Python, no contexto de tuplos e strings?',
+            a: 'A reatribuição (como t = t + (1,)) associa a variável a um objeto novo acabado de criar; a mutação tentaria alterar o objeto existente no lugar, o que é proibido em tipos imutáveis como str e tuple (TypeError).',
+            d: [
+              ['A reatribuição altera diretamente a memória interna do tuplo original sem criar um novo objeto.', 'TU-5'],
+              ['Variáveis associadas a tuplos ficam imutáveis e não podem ser reatribuídas a novos valores.', 'TU-5'],
+              ['Em Python, as strings admitem mutação direta por índice mas os tuplos não.', 'ST-6']
+            ],
+            w: 'Em Python, variáveis são rótulos para objetos. `t = t + (1,)` constrói um novo tuplo na memória e cola a etiqueta `t` a ele. O tuplo anterior não é mutado, pois tuplos são imutáveis.'
+          },
+          // Variante 2: Criação de tuplo de um só elemento
+          {
+            q: 'Qual das seguintes instruções define com sucesso um objeto do tipo tuple contendo unicamente o número 5?',
+            a: 't = (5,) ou t = 5,',
+            d: [
+              ['t = (5)', 'TU-1'],
+              ['t = tuple(5)', 'TU-1'],
+              ['t = [5,]', 'TU-1']
+            ],
+            w: 'Em Python, o que cria o tuplo é a vírgula, e não os parênteses. `(5)` é apenas o inteiro 5 entre parênteses de agrupamento aritmético. Para ser tuplo com um único elemento é obrigatório usar vírgula: `(5,)` ou `5,`.'
+          },
+          // Variante 3: Tuplos com objetos mutáveis no interior
+          {
+            q: 'Considere o tuplo t = (1, 2, [3, 4]). O que acontece ao executar t[0] = 9 e t[2].append(5)?',
+            a: 't[0] = 9 lança TypeError porque o tuplo não permite alterar os seus elementos; mas t[2].append(5) é executado com sucesso porque a lista interna é um objeto mutável.',
+            d: [
+              ['Ambas as operações lançam TypeError porque todos os objetos dentro de um tuplo tornam-se automaticamente imutáveis.', 'TU-3'],
+              ['Ambas as operações funcionam porque a presença da lista torna o tuplo inteiro mutável.', 'TU-3'],
+              ['t[2].append(5) lança AttributeError porque tuplos não têm o método append.', '']
+            ],
+            w: 'A imutabilidade do tuplo impede trocar os elementos que ele referencia (t[0]=9 dá TypeError). Mas se um dos elementos referenciados for mutável (como uma lista em t[2]), o conteúdo interno dessa lista pode ser alterado normalmente.'
+          }
+        ];
+        var x = r.pick(Q), ch = [{ t: x.a, ok: true }];
+        for (var i = 0; i < x.d.length; i++) ch.push({ t: x.d[i][0], tag: x.d[i][1] });
+        return { prompt: x.q, code: null, choices: ch, why: x.w };
+      }
+    },
+    {
+      id: 'tup.slice.concat', cat: 'tup', concept: 'tup1', level: 2,
+      formats: ['mc', 'output'],
+      desc: 'Slicing de strings, reversão e concatenação com tuplos de um elemento (Questão 5 do exame e variantes).',
+      gen: function (r, fmt) {
+        var s = r.name('str'), t = r.name('tup');
+        var w = r.pick(['python', 'escola', 'castelo', 'planeta', 'estrela', 'janela']);
+        var q = r.quote();
+        var a = 1, b = 4;
+        var s_mid = w.slice(a, b);
+        var s_last = w.charAt(w.length - 1);
+        var s_rev = w.slice(0, 2).split('').reverse().join('');
+        var s_unrev = w.slice(0, 2);
+        var s_mid_off = w.slice(0, b - 1);
+        var s_mid_ext = w.slice(a, b + 1);
+        var code = [
+          s + ' = ' + h.lit(w, q),
+          t + ' = (' + s + '[' + a + ':' + b + '],) + (' + s + '[-1], ' + s + '[:2][::-1])',
+          'print(' + t + ')'
+        ];
+        var distractors = [
+          { t: "('" + s_mid_off + "', '" + s_last + "', '" + s_rev + "')", tag: 'ST-1' },
+          { t: "('" + s_mid + "', '" + s_last + "', '" + s_unrev + "')", tag: 'ST-3' },
+          { t: "('" + s_mid_ext + "', '" + s_last + "', '" + s_rev + "')", tag: 'ST-3' }
+        ];
+        var why = '1. ' + s + '[' + a + ':' + b + '] extrai os caracteres dos índices ' + a + ' a ' + (b - 1) + ': ' + q1(s_mid) + '.\n' +
+          '2. Com a vírgula, (' + s + '[' + a + ':' + b + '],) é o tuplo de um só elemento (' + q1(s_mid) + ',).\n' +
+          '3. ' + s + '[-1] é o último carácter ' + q1(s_last) + ' e ' + s + '[:2][::-1] inverte os dois primeiros caracteres para ' + q1(s_rev) + ', formando o tuplo (' + q1(s_last) + ', ' + q1(s_rev) + ').\n' +
+          '4. A concatenação (+) de tuplos junta-os, resultando no tuplo de 3 elementos: (\'' + s_mid + '\', \'' + s_last + '\', \'' + s_rev + '\').';
+        return {
+          code: code,
+          distractors: distractors,
+          prompt: ph(r, fmt),
+          why: why
+        };
+      }
+    },
+    {
+      id: 'tup.um.virgula', cat: 'tup', concept: 'tup1', level: 1,
+      formats: ['mc', 'output'],
+      desc: 'Distinção entre parênteses de agrupamento (int) e vírgula de tuplo (TU-1).',
+      gen: function (r, fmt) {
+        var a = r.name('num'), b = r.name('tup'), k = r.int(2, 9);
+        var op = r.chance(0.5) ? 'print(' + a + ' * 2, ' + b + ' * 2)' : 'print(len((' + a + ')), len(' + b + '))';
+        var code = [
+          a + ' = (' + k + ')',
+          b + ' = (' + k + ',)',
+          op
+        ];
+        return {
+          code: code,
+          mis: ['TU-1'],
+          why: '(' + k + ') é o número inteiro ' + k + ' (os parênteses apenas agrupam expressões). Para criar um tuplo de um elemento é obrigatório usar a vírgula: (' + k + ',).'
+        };
+      }
+    },
+    {
+      id: 'tup.unpack.troca', cat: 'tup', concept: 'unpack', level: 2,
+      formats: ['mc', 'output'],
+      desc: 'Desempacotamento de tuplos e troca de variáveis a, b = b, a (TU-6, VA-7).',
+      gen: function (r, fmt) {
+        var a = r.name('num'), b = r.name('num');
+        if (a === b) b = 'y';
+        var va = r.int(2, 7), vb = r.int(8, 15);
+        var code = [
+          a + ' = ' + va,
+          b + ' = ' + vb,
+          a + ', ' + b + ' = ' + b + ' + 1, ' + a + ' * 2',
+          'print(' + a + ', ' + b + ')'
+        ];
+        var distractors = [
+          { t: (vb + 1) + ' ' + ((vb + 1) * 2), tag: 'VA-7' },
+          { t: va + ' ' + vb, tag: '' },
+          { t: vb + ' ' + va, tag: 'TU-6' }
+        ];
+        return {
+          code: code,
+          distractors: distractors,
+          prompt: ph(r, fmt),
+          why: 'Na atribuição múltipla `a, b = b + 1, a * 2`, o lado direito é avaliado primeiro na totalidade como um tuplo (' + (vb + 1) + ', ' + (va * 2) + '). Em seguida, esse tuplo é desempacotado simultaneamente para as variáveis à esquerda: ' + a + ' fica com ' + (vb + 1) + ' e ' + b + ' fica com ' + (va * 2) + '.'
+        };
+      }
     }
   ]);
 })();
