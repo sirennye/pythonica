@@ -805,7 +805,8 @@
       desc: 'Distinção entre parênteses de agrupamento (int) e vírgula de tuplo (TU-1).',
       gen: function (r, fmt) {
         var a = r.name('num'), b = r.name('tup'), k = r.int(2, 9);
-        var op = r.chance(0.5) ? 'print(' + a + ' * 2, ' + b + ' * 2)' : 'print(len((' + a + ')), len(' + b + '))';
+        // len() of an int raises TypeError, which only mc can show.
+        var op = fmt === 'output' || r.chance(0.5) ? 'print(' + a + ' * 2, ' + b + ' * 2)' : 'print(len((' + a + ')), len(' + b + '))';
         var code = [
           a + ' = (' + k + ')',
           b + ' = (' + k + ',)',

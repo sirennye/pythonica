@@ -1354,7 +1354,8 @@
       desc: 'Ciclo while com continue, decrementos e acumulações (Questão 7 do exame e variantes).',
       gen: function (r, fmt) {
         var n = r.name('num'), s = r.name('acc');
-        var initN = r.pick([6, 4, 8, 5, 7]);
+        // Trace tables are capped at 8 rows: only 4 and 5 fit.
+        var initN = r.pick(fmt === 'trace' ? [4, 5] : [6, 4, 8, 5, 7]);
         var mod = 2;
         var code = [
           n + ' = ' + initN,

@@ -516,7 +516,9 @@
       };
     }
     var sw = txt(swapDivMod(code));
-    return { code: code, prompt: ask(r, fmt), trace: code.length > 3 ? null : null, mis: ['AR-7', 'AR-2'], distractors: clean([D(sw, 'AR-3')]), why: why };
+    var tv = [];
+    for (var i = 0; i < code.length; i++) { var am = /^(\w+) = /.exec(code[i]); if (am) tv.push(am[1]); }
+    return { code: code, prompt: ask(r, fmt), trace: tv, mis: ['AR-7', 'AR-2'], distractors: clean([D(sw, 'AR-3')]), why: why };
   }
 
   // ---------- expr: assignment ----------
