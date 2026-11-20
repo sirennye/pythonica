@@ -10,7 +10,7 @@ var ADAPT = (function () {
   var M0 = 0.5;                          // neutral EMA when a concept starts or changes level
   var TARGET = 0.75, TARGET_HARD = 0.65, TARGET_EASY = 0.85, TARGET_REVIEW = 0.65;
   var W_PROB = 1, W_COUNT = 1, W_TIME = 120;
-  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'func', 'turtle', 'bug', 'order', 'papel'];
+  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'bug', 'order', 'papel'];
   var FORMATS = ['mc', 'concept', 'explain', 'traceback', 'reverse', 'bug', 'output', 'count', 'trace', 'fill', 'parsons', 'self'];
   var MC_FORMATS = ['mc', 'concept', 'explain', 'traceback', 'reverse', 'bug'];
   var CAP = { skill: 200, items: 2000, rev: 200, formats: 12, hashes: 200, recent: 10, conf: 300, scan: 5000 };

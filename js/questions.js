@@ -96,6 +96,8 @@ var GEN = (function () {
     num: { pt: ['n', 'x', 'total', 'valor', 'num', 'idade', 'nota', 'k', 'm', 'limite', 'qtd', 'pontos', 'conta'], en: ['count', 'value', 'score', 'size', 'limit', 'num', 'total', 'level'] },
     str: { pt: ['s', 'texto', 'palavra', 'frase', 'nome', 'msg', 'linha', 'cadeia'], en: ['text', 'word', 'name', 'line', 'msg', 'label'] },
     tup: { pt: ['t', 'tup', 'valores', 'notas', 'dados', 'numeros', 'medidas'], en: ['values', 'data', 'nums', 'items', 'scores'] },
+    list: { pt: ['lista', 'lst', 'valores', 'notas', 'nomes', 'itens', 'dados'], en: ['items', 'nums', 'values', 'data', 'scores'] },
+    dict: { pt: ['d', 'dicio', 'mapa', 'tabela', 'contagem', 'registo', 'codigos'], en: ['d', 'counts', 'data', 'mapping', 'table'] },
     func: { pt: ['f', 'g', 'calcula', 'processa', 'transforma', 'aplica', 'funcao'], en: ['compute', 'process', 'apply', 'calc', 'func'] },
     idx: { pt: ['i', 'j', 'k', 'pos', 'idx', 'p'], en: ['i', 'j', 'index', 'pos'] },
     bool: { pt: ['ok', 'achou', 'valido', 'existe', 'ativo', 'pronto'], en: ['found', 'done', 'valid', 'flag', 'ready'] },
@@ -178,6 +180,9 @@ var GEN = (function () {
     { id: 'range', nome: 'range e ciclos for', tema: 'T3' },
     { id: 'str', nome: 'Strings: índices, fatias e métodos', tema: 'T3' },
     { id: 'tup', nome: 'Tuplos e memória', tema: 'T3' },
+    { id: 'listas', nome: 'Listas: mutabilidade, métodos e cópias', tema: 'T3' },
+    { id: 'dict', nome: 'Dicionários: chaves, valores e métodos', tema: 'T3' },
+    { id: 'colecoes', nome: 'Tuplos, listas e dicionários: diferenças', tema: 'T3' },
     { id: 'func', nome: 'Funções: return, print e parâmetros', tema: 'T3' },
     { id: 'turtle', nome: 'Turtle, math e random', tema: 'T4' },
     { id: 'bug', nome: 'Encontra o erro', tema: 'Mix' },
@@ -1125,7 +1130,7 @@ var GEN = (function () {
       if (got === inner && !/^[-+]?\d+(\.\d*)?$|^(True|False|None)$|^\(.*\)$/.test(inner) && inner !== '') return true;
       return false;
     }
-    if (/^\(.*\)$/.test(exp)) return squash(exp).replace(/ /g, '') === squash(got).replace(/ /g, '');
+    if (/^\(.*\)$|^\[.*\]$|^\{.*\}$/.test(exp)) return squash(exp).replace(/ /g, '') === squash(got).replace(/ /g, '');
     return false;
   }
   function gradeTrace(it, rows) {
@@ -1457,6 +1462,39 @@ var GEN = (function () {
         return {
           code: [a + ' = (' + k + ')', b + ' = (' + k + ',)', last], mis: ['TU-1'],
           why: 'Os parênteses sozinhos só agrupam: (' + k + ') é o inteiro ' + k + '. O que cria um tuplo de um elemento é a vírgula: (' + k + ',).'
+        };
+      }
+    },
+    {
+      id: 'core.listas.append', cat: 'listas', concept: 'list-metodos', level: 1, formats: ['mc', 'output'], builtin: true,
+      gen: function (r) {
+        var L = r.name('list'), x = r.name('num'), a = r.int(1, 5), b = r.int(6, 9), c = r.int(10, 15);
+        return {
+          code: [L + ' = [' + a + ', ' + b + ']', x + ' = ' + L + '.append(' + c + ')', 'print(' + L + ', ' + x + ')'],
+          mis: ['LI-1'],
+          why: 'append(' + c + ') altera a lista ' + L + ' no lugar (in-place) e devolve None, que fica guardado em ' + x + '.'
+        };
+      }
+    },
+    {
+      id: 'core.dict.get', cat: 'dict', concept: 'dict-metodos', level: 1, formats: ['mc', 'output'], builtin: true,
+      gen: function (r) {
+        var d = r.name('dict'), a = r.int(1, 5), b = r.int(6, 9);
+        return {
+          code: [d + " = {'a': " + a + ", 'b': " + b + '}', "print(" + d + ".get('a', 0), " + d + ".get('z', 0), len(" + d + '))'],
+          mis: ['DI-2'],
+          why: "d.get('a', 0) devolve o valor da chave 'a' (" + a + ") e d.get('z', 0) devolve o valor por omissão (0) sem alterar o dicionário."
+        };
+      }
+    },
+    {
+      id: 'core.colecoes.in', cat: 'colecoes', concept: 'col-acesso-fatias', level: 1, formats: ['mc', 'output'], builtin: true,
+      gen: function (r) {
+        var k = r.int(1, 4), v = r.int(10, 20);
+        return {
+          code: ['t = (' + v + ',)', 'L = [' + v + ']', 'd = {' + k + ': ' + v + '}', 'print(' + v + ' in t, ' + v + ' in L, ' + v + ' in d)'],
+          mis: ['DI-1'],
+          why: 'Em tuplos e listas, o operador in procura nos elementos; num dicionário, in procura apenas nas chaves (' + v + ' é valor e não chave de d).'
         };
       }
     },

@@ -5,7 +5,7 @@
   var EXAM = new Date(2026, 9, 28);
   var COLORS = { T1: 'var(--t1)', T2: 'var(--t2)', T3: 'var(--t3)', T4: 'var(--t4)', Mix: 'var(--mix)' };
   var THEMES = [
-    ['T1', 'Pensar antes de programar'], ['T2', 'Objetos e instruções'], ['T3', 'Definições e sequências'], ['T4', 'Módulos e Turtle'], ['Mix', 'Treino misto (tipo frequência)']
+    ['T1', 'Pensar antes de programar'], ['T2', 'Objetos e instruções'], ['T3', 'Definições, sequências e coleções'], ['T4', 'Módulos e Turtle'], ['Mix', 'Treino misto (tipo frequência)']
   ];
   var LEVELS = [
     [0, 'Primeiro print'],
@@ -15,7 +15,7 @@
     [1400, 'Guia de tartarugas'],
     [2200, 'Pronta para a frequência']
   ];
-  var SIM_PLAN = [['teoria', 2], ['expr', 2], ['tipos', 2], ['cond', 2], ['range', 2], ['str', 2], ['tup', 2], ['func', 2], ['turtle', 2], ['bug', 1], ['order', 1]];
+  var SIM_PLAN = [['teoria', 1], ['expr', 1], ['tipos', 1], ['cond', 1], ['range', 2], ['str', 2], ['tup', 2], ['listas', 2], ['dict', 2], ['colecoes', 2], ['func', 1], ['turtle', 1], ['bug', 1], ['order', 1]];
   var SIM_MIN = 40;
   var MAX_PHASES = 100; // completed simulados kept in the history/report
   var YES = ['Brilhante!', 'Exato!', 'Excelente raciocínio.', 'Acertaste em cheio!', 'Muito bem!'];
@@ -27,6 +27,9 @@
     'O return fora do ciclo for é o segredo para acumular o resultado.',
     'A fatia s[a:b] nunca inclui o índice b. Fim exclusivo!',
     'Um tuplo de um só elemento precisa SEMPRE de uma vírgula: (x,).',
+    'Tuplos são imutáveis (podem ser chaves de dict!); listas e dicionários são mutáveis.',
+    'Cuidado: L.append(x) e L.sort() alteram a lista no lugar e devolvem None!',
+    'Num dicionário, x in d procura apenas nas chaves, e d.get(k, 0) evita o KeyError.',
     'Python é interpretado linha a linha: lê o código com calma.',
     'Estás a evoluir muito bem! O 20 na frequência está mais perto.'
   ];
@@ -178,10 +181,10 @@
   function sig(q) { return q.prompt + '|' + (q.code || q.sol || []).join('\n'); }
 
   // Syntax Highlighter (One Dark)
-  var CTRL = ['def', 'if', 'elif', 'else', 'for', 'while', 'in', 'return', 'break', 'continue', 'pass', 'import', 'from', 'as', 'and', 'or', 'not', 'is'];
+  var CTRL = ['def', 'if', 'elif', 'else', 'for', 'while', 'in', 'return', 'break', 'continue', 'pass', 'import', 'from', 'as', 'and', 'or', 'not', 'is', 'del'];
   var DECL = ['True', 'False', 'None'];
-  var BI = ['print', 'input', 'int', 'float', 'str', 'len', 'range', 'type', 'id', 'tuple', 'abs', 'round', 'max', 'min'];
-  var MODS = ['turtle', 'math', 'random', 'm'];
+  var BI = ['print', 'input', 'int', 'float', 'str', 'len', 'range', 'type', 'id', 'tuple', 'list', 'dict', 'sorted', 'zip', 'sum', 'abs', 'round', 'max', 'min'];
+  var MODS = ['turtle', 'math', 'random', 'copy', 'operator', 'm'];
   function toks(line) {
     var re = /(\s+)|('(?:[^'\\]|\\.)*'?|"(?:[^"\\]|\\.)*"?)|(\d+(?:\.\d*)?)|([A-Za-z_À-ɏ][\wÀ-ɏ]*)|(\*\*=?|\/\/=?|[+\-*\/%=<>!]=?)|([\s\S])/g;
     var raw = [], m, out = '';
@@ -585,7 +588,7 @@
 
     if (q.kind === 'mc') {
       if (q.code) h += codeHTML(q.code);
-      var mono = !!(q.code || q.mono) && q.cat !== 'turtle' || /^\(|^<class|^Dá erro/.test(q.opts[q.ans]);
+      var mono = !!(q.code || q.mono) && q.cat !== 'turtle' || /^[\(\[\{]|^<class|^Dá erro|^dict_/.test(q.opts[q.ans]);
       h += '<div class="opts" role="group" aria-label="Opções de resposta">';
       q.opts.forEach(function (o, i) {
         var cls = 'opt' + (mono ? ' mono' : '');

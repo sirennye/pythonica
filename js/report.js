@@ -28,9 +28,18 @@ var REPORT = (function () {
     { id: 'index', label: 'Indexação e índices negativos', re: /Indexação|índices negativos|IndexError|Acessos por índice/, tip: 'Desenha a string com os índices positivos e negativos por baixo de cada carácter.' },
     { id: 'slice', label: 'Fatias s[a:b]', re: /Fatiamento|fatia|Passo -?\d|Extrai os/i, tip: 'Numa fatia, o início entra e o fim não. Pratica com passos e índices omitidos.' },
     { id: 'strcmp', label: 'Comparação de strings', re: /lexicográfica/, tip: 'Compara carácter a carácter; maiúsculas vêm antes de minúsculas.' },
-    { id: 'tup1', label: 'Tuplo de um só elemento (x,)', re: /unitário/, tip: 'É a vírgula que cria o tuplo: (x,) é tuplo, (x) não.' },
-    { id: 'unpack', label: 'Desempacotamento de tuplos', re: /Desempacotamento/, tip: 'Associa cada variável à posição correspondente do tuplo.' },
+    { id: 'tup1', label: 'Tuplo de um só elemento (x,)', re: /unitário|vírgula que cria o tuplo/i, tip: 'É a vírgula que cria o tuplo: (x,) é tuplo, (x) não.' },
+    { id: 'unpack', label: 'Desempacotamento de tuplos', re: /Desempacotamento|desempacotado/i, tip: 'Associa cada variável à posição correspondente do tuplo.' },
     { id: 'pack', label: 'Vários valores no return (tuplo)', re: /agrupados num tuplo/, tip: 'return a, b devolve o tuplo (a, b): conta os elementos e os parênteses do resultado.' },
+    { id: 'list-mut', label: 'Mutabilidade de listas (índice e fatia)', re: /alterada no lugar|atribuição a fatia|mutabilidade da lista/i, tip: 'Ao contrário de strings e tuplos, uma lista pode ser alterada no lugar com L[i] = x ou L[a:b] = seq sem mudar o id(L).' },
+    { id: 'list-metodos', label: 'Métodos de listas e retorno None', re: /in-place|in situ|devolvem None|\.append\(|\.extend\(|\.pop\(|\.remove\(|\.sort\(|sorted\(/i, tip: 'append, extend, insert, remove, reverse e sort alteram a lista in-place e devolvem None; só pop devolve o elemento retirado, e sorted(L) devolve uma lista nova.' },
+    { id: 'list-copia', label: 'Partilha de memória, cópia superficial e deepcopy', re: /aliasing|cópia superficial|shallow|deepcopy|profundidade|\[\[\]\] \*/i, tip: 'b = a partilha a mesma lista (aliasing); b = a[:] faz cópia superficial (listas internas continuam partilhadas); copy.deepcopy(a) copia tudo em profundidade.' },
+    { id: 'list-comp', label: 'Listas por compreensão e split/join', re: /lista por compreensão|listas por compreensão|\.split\(|\.join\(/i, tip: 'Avalia [expr for x in seq if cond] passo a passo; lembra-te que s.split() devolve uma lista de strings e sep.join(L) junta-as numa string.' },
+    { id: 'dict-chaves', label: 'Dicionários: pares chave:valor e chaves imutáveis', re: /unhashable|KeyError|chave imutável|chaves imutáveis|pares chave/i, tip: 'O acesso faz-se por chave d[k] (nunca por posição/fatia); as chaves são únicas e de tipo imutável (int, str, tuple), enquanto os valores podem ser de qualquer tipo.' },
+    { id: 'dict-metodos', label: 'Métodos de dicionários (get, setdefault, pop, update)', re: /\.get\(|\.setdefault\(|\.popitem\(|\.update\(|fromkeys/i, tip: 'd[k] dá KeyError se k não existir, mas d.get(k, default) devolve default sem alterar d; já d.setdefault(k, default) insere k:default se k não existir.' },
+    { id: 'dict-iter', label: 'Percorrer dicionários, contagem e compreensão', re: /\.items\(\)|\.values\(\)|\.keys\(\)|dicionário por compreensão|ordem de inserção/i, tip: 'Iterar sobre d (ou list(d), sorted(d), k in d) atua sobre as chaves; d.values() dá os valores, d.items() dá pares (chave, valor) e d[k] = d.get(k, 0) + 1 conta ocorrências.' },
+    { id: 'col-mut-chaves', label: 'Mutabilidade e chaves válidas (tuple vs list vs dict)', re: /tuplo vs|lista vs|dicionário vs|três coleções|três estruturas/i, tip: 'Tuplos são imutáveis (podem ser chaves de dict); listas e dicionários são mutáveis (não podem ser chaves de dict: TypeError: unhashable type).' },
+    { id: 'col-acesso-fatias', label: 'Indexação, fatiamento, pertença (in) e erros', re: /não existe fatiamento|mapeamento|sequência vs/i, tip: 'Tuplos e listas são sequências (acesso por posição 0..len-1, suportam fatias [a:b], dão IndexError); dicionários são mapeamentos (acesso por chave, sem fatias, in testa chaves, dão KeyError).' },
     { id: 'retnone', label: 'return vs print (None)', re: /None|não tem return|sem a devolver/, tip: 'print mostra, return devolve. Uma função sem return devolve None.' },
     { id: 'retloop', label: 'return dentro de um ciclo', re: /return (posicionado |está )?dentro do (ciclo|loop)/i, tip: 'Um return dentro do for termina logo a função: acumula primeiro, devolve depois do ciclo.' },
     { id: 'scope', label: 'Âmbito de variáveis (local e global)', re: /escopo|sombreia|global/i, tip: 'Variáveis criadas dentro da função só existem lá dentro.' },
@@ -42,6 +51,9 @@ var REPORT = (function () {
   // Concept fallback per category when no rule matches
   var CAT_FALLBACK = {
     teoria: { label: 'Conceitos teóricos e algoritmos', tip: 'Revê as definições das aulas teóricas e explica cada uma por palavras tuas.' },
+    listas: { label: 'Listas: mutabilidade, métodos e cópias', tip: 'Distingue métodos que alteram in-place e devolvem None (append, sort) de operações que criam uma lista nova (+, sorted, [:]).' },
+    dict: { label: 'Dicionários: chaves, valores e métodos', tip: 'Lembra-te que o acesso e o operador in atuam nas chaves (imutáveis e únicas), e revê a diferença entre d[k], d.get(k) e d.setdefault(k).' },
+    colecoes: { label: 'Diferenças entre tuplos, listas e dicionários', tip: 'Compara as três estruturas quanto à mutabilidade, tipo de acesso (posição vs chave), fatiamento e quem pode ser chave de um dicionário.' },
     bug: { label: 'Leitura de erros (sintaxe e execução)', tip: 'Lê o código linha a linha à procura de dois pontos, indentação, tipos e nomes errados.' },
     papel: { label: 'Escrita de código à mão', tip: 'Escreve funções completas em papel e confirma dois pontos, indentação e return.' }
   };

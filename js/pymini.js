@@ -18,6 +18,8 @@ var PYMINI = (function () {
   function PyFloat(v) { this.v = v; }
   function PyTuple(a) { this.a = a; }
   function PyList(a) { this.a = a; }
+  function PyDict(entries) { this.entries = entries || []; }
+  function PyDictView(d, kind) { this.d = d; this.kind = kind; }
   function PyRange(start, stop, step) { this.start = start; this.stop = stop; this.step = step; }
   function PyFunc(def, closure, defaults) {
     this.name = def.name; this.params = def.params; this.body = def.body; this.closure = closure;
@@ -247,7 +249,7 @@ var PYMINI = (function () {
           case 'for': return [parseFor()];
           case 'def': return [parseDef()];
           case 'try': return [parseTry()];
-          case 'class': case 'with': case 'async': case 'lambda': case 'nonlocal': case 'yield': case 'del': case 'await':
+          case 'class': case 'with': case 'async': case 'lambda': case 'nonlocal': case 'yield': case 'await':
             if (t.v === 'class' || startsExpr(peek(1)) || peek(1).t === 'name') throw unsupported("'" + t.v + "'", t.line);
         }
       }
@@ -297,6 +299,11 @@ var PYMINI = (function () {
             next(); items = [name()];
             while (isOp(',')) { next(); items.push(name()); }
             return { k: 'Global', names: items, line: line };
+          case 'del':
+            next(); items = [parseTest()];
+            while (isOp(',')) { next(); if (atEnd()) break; items.push(parseTest()); }
+            for (var di = 0; di < items.length; di++) checkTarget(items[di], false);
+            return { k: 'Delete', targets: items, line: line };
           case 'import':
             next(); items = [];
             do {
@@ -613,13 +620,39 @@ var PYMINI = (function () {
       if (isOp(':')) { next(); if (!isOp(']')) st = parseTest(); }
       return { k: 'Slice', lo: lo, hi: hi, st: st, line: line };
     }
+    function parseCompClauses() {
+      var clauses = [];
+      while (isKw('for')) {
+        next();
+        var tl = peek().line, first = isOp('*') ? parseStarred() : parseBitOr(), target = first;
+        if (isOp(',')) {
+          target = { k: 'Tuple', elts: [first], line: tl };
+          while (isOp(',')) { next(); if (isKw('in')) break; target.elts.push(isOp('*') ? parseStarred() : parseBitOr()); }
+        }
+        checkTarget(target, false);
+        if (!isKw('in')) fail();
+        next();
+        var iter = parseOr(), ifs = [];
+        while (isKw('if')) { next(); ifs.push(parseOr()); }
+        clauses.push({ target: target, iter: iter, ifs: ifs });
+      }
+      return clauses;
+    }
     function parseDisplay(close, kind, t) {
       var elts = [];
-      while (!isOp(close)) {
-        elts.push(isOp('*') ? parseStarred() : parseNamed());
-        if (isKw('for')) throw unsupported('compreensões', t.line);
-        if (!isOp(',')) break;
+      if (isOp(close)) { next(); return { k: kind, elts: elts, line: t.line }; }
+      var first = isOp('*') ? parseStarred() : parseNamed();
+      if (isKw('for')) {
+        noStar(first);
+        var clauses = parseCompClauses();
+        expectOp(close);
+        return { k: 'ListComp', elt: first, clauses: clauses, line: t.line };
+      }
+      elts.push(first);
+      while (isOp(',')) {
         next();
+        if (isOp(close)) break;
+        elts.push(isOp('*') ? parseStarred() : parseNamed());
       }
       expectOp(close);
       return { k: kind, elts: elts, line: t.line };
@@ -663,7 +696,29 @@ var PYMINI = (function () {
         return e;
       }
       if (isOp('[')) { next(); return parseDisplay(']', 'List', t); }
-      if (isOp('{')) throw unsupported('dicionários e conjuntos', t.line);
+      if (isOp('{')) {
+        next();
+        if (isOp('}')) { next(); return { k: 'Dict', keys: [], vals: [], line: t.line }; }
+        var k0 = parseTest();
+        if (!isOp(':')) throw unsupported('conjuntos (set)', t.line);
+        next();
+        var v0 = parseTest();
+        if (isKw('for')) {
+          var dclauses = parseCompClauses();
+          expectOp('}');
+          return { k: 'DictComp', key: k0, val: v0, clauses: dclauses, line: t.line };
+        }
+        var dkeys = [k0], dvals = [v0];
+        while (isOp(',')) {
+          next();
+          if (isOp('}')) break;
+          dkeys.push(parseTest());
+          expectOp(':');
+          dvals.push(parseTest());
+        }
+        expectOp('}');
+        return { k: 'Dict', keys: dkeys, vals: dvals, line: t.line };
+      }
       if (isOp('...')) throw unsupported('Ellipsis', t.line);
       fail(t);
     }
@@ -727,6 +782,7 @@ var PYMINI = (function () {
         switch (s.k) {
           case 'Assign': for (j = 0; j < s.targets.length; j++) targetNames(s.targets[j], asg); break;
           case 'AugAssign': targetNames(s.target, asg); break;
+          case 'Delete': for (j = 0; j < s.targets.length; j++) targetNames(s.targets[j], asg); break;
           case 'For': targetNames(s.target, asg); collect(s.body, asg, gl); collect(s.orelse, asg, gl); break;
           case 'While': collect(s.body, asg, gl); collect(s.orelse, asg, gl); break;
           case 'If':
@@ -762,6 +818,8 @@ var PYMINI = (function () {
     if (v instanceof PyFloat) return 'float';
     if (v instanceof PyTuple) return 'tuple';
     if (v instanceof PyList) return 'list';
+    if (v instanceof PyDict) return 'dict';
+    if (v instanceof PyDictView) return v.kind;
     if (v instanceof PyRange) return 'range';
     if (v instanceof PyFunc) return 'function';
     if (v instanceof PyBuiltin) return v.isType ? 'type' : 'builtin_function_or_method';
@@ -794,6 +852,8 @@ var PYMINI = (function () {
     if (typeof v === 'string') return v.length > 0;
     if (v instanceof PyFloat) return v.v !== 0;
     if (v instanceof PyTuple || v instanceof PyList) return v.a.length > 0;
+    if (v instanceof PyDict) return v.entries.length > 0;
+    if (v instanceof PyDictView) return v.d.entries.length > 0;
     if (v instanceof PyRange) return rangeLen(v) > 0;
     return true;
   }
@@ -804,10 +864,12 @@ var PYMINI = (function () {
   function lenOf(v) {
     if (typeof v === 'string') return v.length;
     if (v instanceof PyTuple || v instanceof PyList) return v.a.length;
+    if (v instanceof PyDict) return v.entries.length;
+    if (v instanceof PyDictView) return v.d.entries.length;
     if (v instanceof PyRange) return rangeLen(v);
     raise('TypeError', "object of type '" + typeName(v) + "' has no len()");
   }
-  function iterable(v) { return isSeq(v) || v instanceof PyRange || v instanceof PyIter; }
+  function iterable(v) { return isSeq(v) || v instanceof PyDict || v instanceof PyDictView || v instanceof PyRange || v instanceof PyIter; }
   function notIterable(v) { raise('TypeError', "'" + typeName(v) + "' object is not iterable"); }
   function rawItem(o, i) { return typeof o === 'string' ? o.charAt(i) : o instanceof PyRange ? o.start + i * o.step : o.a[i]; }
   function iterNext(it) {
@@ -816,10 +878,21 @@ var PYMINI = (function () {
     if (v === UNDEF) it.done = true;
     return v;
   }
+  function dictViewValues(v) {
+    return v.d.entries.map(function (e) {
+      return v.kind === 'dict_keys' ? e.k : v.kind === 'dict_values' ? e.v : new PyTuple([e.k, e.v]);
+    });
+  }
   // iterator over a value; a list is read live by index, like CPython's list_iterator
   function getIter(v) {
     if (v instanceof PyIter) return v;
     if (!iterable(v)) notIterable(v);
+    if (v instanceof PyDict || v instanceof PyDictView) {
+      var snap = iterValues(v), di = 0;
+      return new PyIter(v instanceof PyDict ? 'dict_keyiterator' : v.kind + '_iterator', function () {
+        return di < snap.length ? snap[di++] : UNDEF;
+      });
+    }
     var i = 0, n = v instanceof PyList ? -1 : lenOf(v);
     var name = typeof v === 'string' ? 'str_iterator' : v instanceof PyRange ? 'range_iterator' : typeName(v) + '_iterator';
     return new PyIter(name, function () {
@@ -830,6 +903,8 @@ var PYMINI = (function () {
   function iterValues(v) {
     if (typeof v === 'string') return v.split('');
     if (v instanceof PyTuple || v instanceof PyList) return v.a.slice();
+    if (v instanceof PyDict) return v.entries.map(function (e) { return e.k; });
+    if (v instanceof PyDictView) return dictViewValues(v);
     var out = [], x;
     if (v instanceof PyRange) {
       var n = rangeLen(v);
@@ -885,6 +960,8 @@ var PYMINI = (function () {
     if (v instanceof PyFloat) return floatRepr(v.v);
     if (v instanceof PyTuple) return v.a.length === 1 ? '(' + repr(v.a[0]) + ',)' : '(' + v.a.map(repr).join(', ') + ')';
     if (v instanceof PyList) return '[' + v.a.map(repr).join(', ') + ']';
+    if (v instanceof PyDict) return '{' + v.entries.map(function (e) { return repr(e.k) + ': ' + repr(e.v); }).join(', ') + '}';
+    if (v instanceof PyDictView) return v.kind + '([' + dictViewValues(v).map(repr).join(', ') + '])';
     if (v instanceof PyRange) return 'range(' + v.start + ', ' + v.stop + (v.step !== 1 ? ', ' + v.step : '') + ')';
     if (v instanceof PyFunc) return '<function ' + v.name + ADDR + '>';
     if (v instanceof PyBuiltin) return v.isType ? "<class '" + v.name + "'>" : '<built-in function ' + v.name + '>';
@@ -1253,12 +1330,49 @@ var PYMINI = (function () {
     }
     raise('TypeError', 'bad operand type for unary ' + op + ": '" + typeName(v) + "'");
   }
+  function checkHashable(v) {
+    if (v === null || typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string' ||
+        v instanceof PyFloat || v instanceof PyRange || v instanceof PyFunc || v instanceof PyBuiltin) return;
+    if (v instanceof PyTuple) {
+      for (var i = 0; i < v.a.length; i++) checkHashable(v.a[i]);
+      return;
+    }
+    raise('TypeError', "unhashable type: '" + typeName(v) + "'");
+  }
+  function dictFind(d, k) {
+    checkHashable(k);
+    for (var i = 0; i < d.entries.length; i++) if (eq(d.entries[i].k, k)) return i;
+    return -1;
+  }
+  function dictGet(d, k) {
+    var i = dictFind(d, k);
+    return i >= 0 ? d.entries[i].v : UNDEF;
+  }
+  function dictSet(d, k, v) {
+    var i = dictFind(d, k);
+    if (i >= 0) d.entries[i].v = v;
+    else d.entries.push({ k: k, v: v });
+  }
+  function dictDel(d, k) {
+    var i = dictFind(d, k);
+    if (i < 0) return false;
+    d.entries.splice(i, 1);
+    return true;
+  }
   function eq(a, b) {
     if (a === b) return !(a instanceof PyFloat && a.v !== a.v);
     if (isNum(a) && isNum(b)) return num(a) === num(b);
     if ((a instanceof PyTuple && b instanceof PyTuple) || (a instanceof PyList && b instanceof PyList)) {
       if (a.a.length !== b.a.length) return false;
       for (var i = 0; i < a.a.length; i++) if (!eq(a.a[i], b.a[i])) return false;
+      return true;
+    }
+    if (a instanceof PyDict && b instanceof PyDict) {
+      if (a.entries.length !== b.entries.length) return false;
+      for (var di = 0; di < a.entries.length; di++) {
+        var bv = dictGet(b, a.entries[di].k);
+        if (bv === UNDEF || !eq(a.entries[di].v, bv)) return false;
+      }
       return true;
     }
     if (a instanceof PyRange && b instanceof PyRange) return eq(new PyTuple(iterValues(a)), new PyTuple(iterValues(b)));
@@ -1290,6 +1404,18 @@ var PYMINI = (function () {
     }
     if (c instanceof PyTuple || c instanceof PyList) {
       for (var i = 0; i < c.a.length; i++) if (eq(c.a[i], x)) return true;
+      return false;
+    }
+    if (c instanceof PyDict) {
+      if (S.mis['DI-1']) {
+        for (var di = 0; di < c.entries.length; di++) if (eq(c.entries[di].k, x) || eq(c.entries[di].v, x)) return true;
+        return false;
+      }
+      return dictFind(c, x) >= 0;
+    }
+    if (c instanceof PyDictView) {
+      var dv = dictViewValues(c);
+      for (var vi = 0; vi < dv.length; vi++) if (eq(dv[vi], x)) return true;
       return false;
     }
     if (c instanceof PyIter) { // consumes the iterator up to the match
@@ -1325,6 +1451,11 @@ var PYMINI = (function () {
     return i;
   }
   function getItem(o, idx) {
+    if (o instanceof PyDict) {
+      var dv = dictGet(o, idx);
+      if (dv === UNDEF) raise('KeyError', repr(idx));
+      return dv;
+    }
     if (isSeq(o) || o instanceof PyRange) {
       var i = normIndex(o, idx, false);
       if (typeof o === 'string') return o.charAt(i);
@@ -1349,6 +1480,7 @@ var PYMINI = (function () {
     return { idx: out, start: start, stop: stop, step: step };
   }
   function getSlice(o, lo, hi, st) {
+    if (o instanceof PyDict) raise('TypeError', "unhashable type: 'slice'");
     lo = sliceArg(lo); hi = sliceArg(hi); st = sliceArg(st);
     if (!(isSeq(o) || o instanceof PyRange)) raise('TypeError', "'" + typeName(o) + "' object is not subscriptable");
     var r = sliceIdx(lenOf(o), lo, hi, st), i;
@@ -1359,6 +1491,7 @@ var PYMINI = (function () {
     return o instanceof PyTuple ? new PyTuple(out) : new PyList(out);
   }
   function setItem(o, idx, v) {
+    if (o instanceof PyDict) { dictSet(o, idx, v); return; }
     if (o instanceof PyList) { o.a[normIndex(o, idx, true)] = v; return; }
     raise('TypeError', "'" + typeName(o) + "' object does not support item assignment");
   }
@@ -1560,7 +1693,7 @@ var PYMINI = (function () {
     format: function (s, a, kw) { return strFormat(s, a, kw); }
   };
   // methods that accept keywords, with their keyword names ('' = any)
-  var KW_METHODS = { split: wordSet('sep maxsplit'), rsplit: wordSet('sep maxsplit'), splitlines: wordSet('keepends'), format: null, sort: wordSet('key reverse') };
+  var KW_METHODS = { split: wordSet('sep maxsplit'), rsplit: wordSet('sep maxsplit'), splitlines: wordSet('keepends'), format: null, sort: wordSet('key reverse'), update: null };
   // real attributes that the mini-interpreter does not implement (UnsupportedError instead of AttributeError)
   var KNOWN_ATTRS = {
     str: wordSet('encode expandtabs format_map isprintable maketrans translate'),
@@ -1576,7 +1709,11 @@ var PYMINI = (function () {
     is_integer: function (x, a) { nargs('is_integer', a, 0, 0); return isFinite(x.v) && x.v === Math.floor(x.v); }
   };
   function seqIndex(arr, a, what) {
-    for (var i = 0; i < arr.length; i++) if (eq(arr[i], a[0])) return i;
+    nargs('index', a, 1, 3);
+    var n = arr.length, st = a.length > 1 ? intArg(a[1]) : 0, en = a.length > 2 ? intArg(a[2]) : n;
+    if (st < 0) st = Math.max(0, st + n);
+    if (en < 0) en = Math.max(0, en + n); else if (en > n) en = n;
+    for (var i = st; i < en; i++) if (eq(arr[i], a[0])) return i;
     raise('ValueError', what);
   }
   var TUP_M = {
@@ -1586,21 +1723,73 @@ var PYMINI = (function () {
   var LIST_M = {
     count: TUP_M.count,
     index: function (l, a) { return seqIndex(l.a, a, repr(a[0]) + ' is not in list'); },
-    append: function (l, a) { nargs('append', a, 1, 1); l.a.push(a[0]); return null; },
-    extend: function (l, a) { pushAll(l.a, iterValues(a[0])); return null; },
-    insert: function (l, a) { var i = intArg(a[0]), n = l.a.length; if (i < 0) i = Math.max(0, i + n); l.a.splice(Math.min(i, n), 0, a[1]); return null; },
+    append: function (l, a) { nargs('append', a, 1, 1); l.a.push(a[0]); return S.mis['LI-1'] ? l : null; },
+    extend: function (l, a) { nargs('extend', a, 1, 1); pushAll(l.a, iterValues(a[0])); return S.mis['LI-1'] ? l : null; },
+    insert: function (l, a) { nargs('insert', a, 2, 2); var i = intArg(a[0]), n = l.a.length; if (i < 0) i = Math.max(0, i + n); l.a.splice(Math.min(i, n), 0, a[1]); return S.mis['LI-1'] ? l : null; },
     pop: function (l, a) {
+      nargs('pop', a, 0, 1);
       if (!l.a.length) raise('IndexError', 'pop from empty list');
       var i = a.length ? intArg(a[0]) : -1, n = l.a.length;
       if (i < 0) i += n;
       if (i < 0 || i >= n) raise('IndexError', 'pop index out of range');
       return l.a.splice(i, 1)[0];
     },
-    remove: function (l, a) { l.a.splice(seqIndex(l.a, a, 'list.remove(x): x not in list'), 1); return null; },
-    reverse: function (l) { l.a.reverse(); return null; },
-    sort: function (l, a, kw) { l.a = sortValues(l.a, kw); return null; },
-    copy: function (l) { return new PyList(l.a.slice()); },
-    clear: function (l) { l.a.length = 0; return null; }
+    remove: function (l, a) { nargs('remove', a, 1, 1); l.a.splice(seqIndex(l.a, [a[0]], 'list.remove(x): x not in list'), 1); return S.mis['LI-1'] ? l : null; },
+    reverse: function (l, a) { nargs('reverse', a, 0, 0); l.a.reverse(); return S.mis['LI-1'] ? l : null; },
+    sort: function (l, a, kw) { nargs('sort', a, 0, 0); l.a = sortValues(l.a, kw); return S.mis['LI-1'] ? l : null; },
+    copy: function (l, a) { nargs('copy', a, 0, 0); return new PyList(l.a.slice()); },
+    clear: function (l, a) { nargs('clear', a, 0, 0); l.a.length = 0; return null; }
+  };
+  var DICT_M = {
+    copy: function (d, a) { nargs('copy', a, 0, 0); return new PyDict(d.entries.map(function (e) { return { k: e.k, v: e.v }; })); },
+    clear: function (d, a) { nargs('clear', a, 0, 0); d.entries.length = 0; return null; },
+    keys: function (d, a) { nargs('keys', a, 0, 0); return new PyDictView(d, 'dict_keys'); },
+    values: function (d, a) { nargs('values', a, 0, 0); return new PyDictView(d, 'dict_values'); },
+    items: function (d, a) { nargs('items', a, 0, 0); return new PyDictView(d, 'dict_items'); },
+    get: function (d, a) {
+      nargs('get', a, 1, 2);
+      var def = a.length > 1 ? a[1] : null, v = dictGet(d, a[0]);
+      if (v !== UNDEF) return v;
+      if (S.mis['DI-2']) dictSet(d, a[0], def);
+      return def;
+    },
+    setdefault: function (d, a) {
+      nargs('setdefault', a, 1, 2);
+      var def = a.length > 1 ? a[1] : null, v = dictGet(d, a[0]);
+      if (v !== UNDEF) return v;
+      dictSet(d, a[0], def);
+      return def;
+    },
+    pop: function (d, a) {
+      nargs('pop', a, 1, 2);
+      var i = dictFind(d, a[0]);
+      if (i >= 0) return d.entries.splice(i, 1)[0].v;
+      if (a.length > 1) return a[1];
+      raise('KeyError', repr(a[0]));
+    },
+    popitem: function (d, a) {
+      nargs('popitem', a, 0, 0);
+      if (!d.entries.length) raise('KeyError', "'popitem(): dictionary is empty'");
+      var e = d.entries.pop();
+      return new PyTuple([e.k, e.v]);
+    },
+    update: function (d, a, kw) {
+      nargs('update', a, 0, 1);
+      if (a.length) {
+        var src = a[0];
+        if (src instanceof PyDict) {
+          for (var i = 0; i < src.entries.length; i++) dictSet(d, src.entries[i].k, src.entries[i].v);
+        } else {
+          var items = iterValues(src);
+          for (var j = 0; j < items.length; j++) {
+            var pair = unpack(items[j], 2, -1);
+            dictSet(d, pair[0], pair[1]);
+          }
+        }
+      }
+      for (var k in kw) dictSet(d, k, kw[k]);
+      return null;
+    }
   };
   function sortValues(arr, kw) {
     var key = kw.key && kw.key !== null ? kw.key : null, rev = kw.reverse !== undefined && truthy(kw.reverse);
@@ -1621,6 +1810,15 @@ var PYMINI = (function () {
     if (typeof o === 'string') table = STR_M;
     else if (o instanceof PyTuple) table = TUP_M;
     else if (o instanceof PyList) table = LIST_M;
+    else if (o instanceof PyDict) table = DICT_M;
+    else if (o === BUILTINS.dict && name === 'fromkeys') {
+      return new PyBuiltin('fromkeys', function (a) {
+        nargs('fromkeys', a, 1, 2);
+        var ks = iterValues(a[0]), val = a.length > 1 ? a[1] : null, d = new PyDict([]);
+        for (var i = 0; i < ks.length; i++) dictSet(d, ks[i], val);
+        return d;
+      });
+    }
     else if (o instanceof PyModule) {
       if (own(o.attrs, name)) return o.attrs[name];
       if (own(KNOWN_ATTRS, o.name) && KNOWN_ATTRS[o.name][name]) throw unsupported(o.name + '.' + name);
@@ -1727,6 +1925,23 @@ var PYMINI = (function () {
   bi('bool', function (a) { return a.length ? truthy(a[0]) : false; }, true);
   bi('tuple', function (a) { if (!a.length) return new PyTuple([]); return a[0] instanceof PyTuple ? a[0] : new PyTuple(iterValues(a[0])); }, true);
   bi('list', function (a) { return new PyList(a.length ? iterValues(a[0]) : []); }, true);
+  bi('dict', function (a, kw) {
+    if (a.length > 1) raise('TypeError', 'dict expected at most 1 argument, got ' + a.length);
+    var d = new PyDict([]);
+    if (a.length || kw) DICT_M.update(d, a, kw || dict());
+    return d;
+  }, true, true);
+  bi('id', function (a) {
+    nargs('id', a, 1, 1);
+    var v = a[0];
+    if (v !== null && typeof v === 'object') {
+      if (!v._id) { S.nextId += 64; v._id = S.nextId; }
+      return v._id;
+    }
+    var pk = typeof v + ':' + String(v);
+    if (!S.primIds[pk]) { S.nextId += 64; S.primIds[pk] = S.nextId; }
+    return S.primIds[pk];
+  });
   var TYPES = dict();
   function typeOf(v) {
     var n = typeName(v);
@@ -1893,7 +2108,7 @@ var PYMINI = (function () {
   bi('bin', function (a) { var x = intArg(a[0]); return (x < 0 ? '-0b' : '0b') + Math.abs(x).toString(2); });
   bi('oct', function (a) { nargs('oct', a, 1, 1); var x = intArg(a[0]); return (x < 0 ? '-0o' : '0o') + Math.abs(x).toString(8); });
   // real Python builtins outside the subset: using them gives UnsupportedError, never a NameError
-  var PY_ONLY = wordSet('dict set frozenset id hash exit quit help hasattr getattr setattr delattr vars dir globals locals ' +
+  var PY_ONLY = wordSet('set frozenset hash exit quit help hasattr getattr setattr delattr vars dir globals locals ' +
     'open object property staticmethod classmethod super issubclass memoryview bytes bytearray complex slice compile eval ' +
     'exec breakpoint ascii __import__ NotImplemented Ellipsis copyright credits license __build_class__ __debug__ __doc__ ' +
     '__file__ __spec__ __loader__ __package__ __builtins__ __annotations__ aiter anext SystemExit GeneratorExit ' +
@@ -2142,10 +2357,50 @@ var PYMINI = (function () {
     m.seed = mfn('seed', function (a) { var x = a.length ? a[0] : 1; S.rnd = lcg(isNum(x) ? num(x) : lenOf(x) + 7); return null; });
     return new PyModule('random', m);
   }
-  var MODULES = { math: makeMath, random: makeRandom };
+  function deepClone(v) {
+    if (v instanceof PyList) return new PyList(v.a.map(deepClone));
+    if (v instanceof PyDict) return new PyDict(v.entries.map(function (e) { return { k: deepClone(e.k), v: deepClone(e.v) }; }));
+    if (v instanceof PyTuple) {
+      var ch = false, out = [];
+      for (var i = 0; i < v.a.length; i++) { var c = deepClone(v.a[i]); if (c !== v.a[i]) ch = true; out.push(c); }
+      return ch ? new PyTuple(out) : v;
+    }
+    return v;
+  }
+  function makeCopy() {
+    var m = dict();
+    m.copy = mfn('copy', function (a) {
+      nargs('copy', a, 1, 1);
+      var v = a[0];
+      if (v instanceof PyList) return new PyList(v.a.slice());
+      if (v instanceof PyDict) return DICT_M.copy(v, []);
+      return v;
+    });
+    m.deepcopy = mfn('deepcopy', function (a) {
+      nargs('deepcopy', a, 1, 2);
+      return deepClone(a[0]);
+    });
+    return new PyModule('copy', m);
+  }
+  function makeOperator() {
+    var m = dict();
+    m.itemgetter = mfn('itemgetter', function (keys) {
+      if (!keys.length) raise('TypeError', 'itemgetter expected 1 argument, got 0');
+      return new PyBuiltin('itemgetter', function (a) {
+        nargs('itemgetter', a, 1, 1);
+        var obj = a[0];
+        if (keys.length === 1) return getItem(obj, keys[0]);
+        var out = [];
+        for (var i = 0; i < keys.length; i++) out.push(getItem(obj, keys[i]));
+        return new PyTuple(out);
+      });
+    });
+    return new PyModule('operator', m);
+  }
+  var MODULES = { math: makeMath, random: makeRandom, copy: makeCopy, operator: makeOperator };
   function getModule(name) {
     if (!own(MODULES, name)) {
-      if (/^(turtle|time|os|sys|string|datetime|statistics|itertools|collections|functools|copy|re|json|decimal|fractions)$/.test(name)) throw unsupported("o módulo '" + name + "'");
+      if (/^(turtle|time|os|sys|string|datetime|statistics|itertools|collections|functools|re|json|decimal|fractions)$/.test(name)) throw unsupported("o módulo '" + name + "'");
       raise('ModuleNotFoundError', "No module named '" + name + "'");
     }
     if (!S.mods[name]) S.mods[name] = MODULES[name]();
@@ -2249,6 +2504,27 @@ var PYMINI = (function () {
     IfExp: function (n, env) { var e = n.test; e = truthy(EV[e.k](e, env)) ? n.body : n.orelse; return EV[e.k](e, env); },
     Tuple: function (n, env) { return new PyTuple(evList(n.elts, env, false, null)); },
     List: function (n, env) { return new PyList(evList(n.elts, env, false, null)); },
+    Dict: function (n, env) {
+      var d = new PyDict([]);
+      for (var i = 0; i < n.keys.length; i++) {
+        var k = ev(n.keys[i], env), v = ev(n.vals[i], env);
+        dictSet(d, k, v);
+      }
+      return d;
+    },
+    ListComp: function (n, env) {
+      var out = [];
+      evalComp(n.clauses, env, function () { out.push(ev(n.elt, env)); });
+      return new PyList(out);
+    },
+    DictComp: function (n, env) {
+      var d = new PyDict([]);
+      evalComp(n.clauses, env, function () {
+        var k = ev(n.key, env), v = ev(n.val, env);
+        dictSet(d, k, v);
+      });
+      return d;
+    },
     Attr: function (n, env) { var e = n.obj; return getAttr(EV[e.k](e, env), n.name); },
     Subscript: evSubscript,
     Call: evCall,
@@ -2382,6 +2658,106 @@ var PYMINI = (function () {
     if (vals.length < n) raise('ValueError', 'not enough values to unpack (expected ' + n + ', got ' + vals.length + ')');
     return vals;
   }
+  function compTargetNames(t, out) {
+    if (t.k === 'Name') out[t.id] = true;
+    else if (t.k === 'Starred') compTargetNames(t.e, out);
+    else if (t.k === 'Tuple' || t.k === 'List') for (var i = 0; i < t.elts.length; i++) compTargetNames(t.elts[i], out);
+  }
+  function evalComp(clauses, env, bodyFn) {
+    var firstIter = iterValues(ev(clauses[0].iter, env));
+    var names = dict(), savedVars = dict(), savedLocals = dict(), k;
+    for (var ci = 0; ci < clauses.length; ci++) compTargetNames(clauses[ci].target, names);
+    for (k in names) {
+      var scopeVars = (env.fn && env.gl[k]) ? S.globals.vars : env.vars;
+      savedVars[k] = k in scopeVars ? scopeVars[k] : UNDEF;
+      if (env.fn) { savedLocals[k] = !!env.locals[k]; env.locals[k] = true; }
+    }
+    function step(idx, items) {
+      var cl = clauses[idx];
+      for (var i = 0; i < items.length; i++) {
+        tick();
+        assignTo(cl.target, items[i], env);
+        var ok = true;
+        for (var j = 0; j < cl.ifs.length; j++) {
+          if (!truthy(ev(cl.ifs[j], env))) { ok = false; break; }
+        }
+        if (!ok) continue;
+        if (idx + 1 < clauses.length) step(idx + 1, iterValues(ev(clauses[idx + 1].iter, env)));
+        else bodyFn();
+      }
+    }
+    try {
+      step(0, firstIter);
+    } finally {
+      for (k in names) {
+        var sv = (env.fn && env.gl[k]) ? S.globals.vars : env.vars;
+        if (savedVars[k] === UNDEF) delete sv[k];
+        else sv[k] = savedVars[k];
+        if (env.fn) {
+          if (savedLocals[k]) env.locals[k] = true;
+          else delete env.locals[k];
+        }
+      }
+    }
+  }
+  function assignSlice(o, sl, v, env) {
+    if (!(o instanceof PyList)) raise('TypeError', "'" + typeName(o) + "' object does not support item assignment");
+    var rhs = iterValues(v);
+    var lo = sl.lo ? sliceArg(ev(sl.lo, env)) : null;
+    var hi = sl.hi ? sliceArg(ev(sl.hi, env)) : null;
+    var st = sl.st ? sliceArg(ev(sl.st, env)) : null;
+    if (st === null || st === 1) {
+      var r = sliceIdx(o.a.length, lo, hi, 1);
+      var start = r.start, stop = Math.max(start, r.stop);
+      o.a.splice.apply(o.a, [start, stop - start].concat(rhs));
+    } else {
+      var r2 = sliceIdx(o.a.length, lo, hi, st);
+      if (rhs.length !== r2.idx.length) {
+        raise('ValueError', 'attempt to assign sequence of size ' + rhs.length + ' to extended slice of size ' + r2.idx.length);
+      }
+      for (var i = 0; i < r2.idx.length; i++) o.a[r2.idx[i]] = rhs[i];
+    }
+  }
+  function deleteTarget(t, env) {
+    if (t.k === 'Name') {
+      var scope = (env.fn && env.gl[t.id]) ? S.globals : env;
+      if (!(t.id in scope.vars)) {
+        if (env.fn && !env.gl[t.id] && env.locals[t.id]) raise('UnboundLocalError', "local variable '" + t.id + "' referenced before assignment");
+        raise('NameError', "name '" + t.id + "' is not defined");
+      }
+      delete scope.vars[t.id];
+      return;
+    }
+    if (t.k === 'Tuple' || t.k === 'List') {
+      for (var i = 0; i < t.elts.length; i++) deleteTarget(t.elts[i], env);
+      return;
+    }
+    if (t.k === 'Subscript') {
+      var o = ev(t.obj, env);
+      if (o instanceof PyDict) {
+        if (t.idx.k === 'Slice') raise('TypeError', "unhashable type: 'slice'");
+        var dk = ev(t.idx, env);
+        if (!dictDel(o, dk)) raise('KeyError', repr(dk));
+        return;
+      }
+      if (o instanceof PyList) {
+        if (t.idx.k === 'Slice') {
+          var lo = t.idx.lo ? sliceArg(ev(t.idx.lo, env)) : null;
+          var hi = t.idx.hi ? sliceArg(ev(t.idx.hi, env)) : null;
+          var st = t.idx.st ? sliceArg(ev(t.idx.st, env)) : null;
+          var r = sliceIdx(o.a.length, lo, hi, st);
+          var idxs = r.idx.slice().sort(function (a, b) { return b - a; });
+          for (var j = 0; j < idxs.length; j++) o.a.splice(idxs[j], 1);
+          return;
+        }
+        var li = normIndex(o, ev(t.idx, env), true);
+        o.a.splice(li, 1);
+        return;
+      }
+      raise('TypeError', "'" + typeName(o) + "' object doesn't support item deletion");
+    }
+    raise('SyntaxError', 'cannot delete expression');
+  }
   function assignTo(t, v, env) {
     switch (t.k) {
       case 'Name': setVar(env, t.id, v); return;
@@ -2393,7 +2769,7 @@ var PYMINI = (function () {
         return;
       case 'Subscript':
         var o = ev(t.obj, env);
-        if (t.idx.k === 'Slice') throw unsupported('atribuição a fatias');
+        if (t.idx.k === 'Slice') { assignSlice(o, t.idx, v, env); return; }
         setItem(o, ev(t.idx, env), v);
         return;
       case 'Attr':
@@ -2440,6 +2816,11 @@ var PYMINI = (function () {
       return null;
     },
     AugAssign: function (s, env) { execAug(s, env); traceCheck(env, s.line); return null; },
+    Delete: function (s, env) {
+      for (var i = 0; i < s.targets.length; i++) deleteTarget(s.targets[i], env);
+      traceCheck(env, s.line);
+      return null;
+    },
     If: execIf, While: execWhile, For: execFor, Try: tryExcept, TryFinally: execTry,
     Def: function (s, env) {
       var defs = [];
@@ -2622,7 +3003,7 @@ var PYMINI = (function () {
 
   // ---------- public API ----------
   var MIS_SUPPORTED = ['AR-1', 'AR-2', 'AR-4', 'AR-5', 'AR-7', 'BO-3', 'RG-1', 'ST-3', 'ST-1', 'TY-1', 'TY-2', 'TU-1',
-    'IF-1', 'FN-2', 'FN-9', 'MO-3', 'ST-5', 'WH-2', 'RG-5'];
+    'IF-1', 'FN-2', 'FN-9', 'MO-3', 'ST-5', 'WH-2', 'RG-5', 'LI-1', 'DI-1', 'DI-2'];
   function run(src, opts) {
     opts = opts || {};
     var mis = dict(), k, prev = S;
@@ -2631,6 +3012,7 @@ var PYMINI = (function () {
       out: [], outLen: 0, steps: 0, maxSteps: opts.maxSteps > 0 ? opts.maxSteps : 20000, line: 0, mis: mis,
       inputs: opts.input ? opts.input.slice() : [], inPos: 0, depth: 0, frame: null, excStack: [], mods: dict(),
       rnd: typeof opts.rnd === 'function' ? opts.rnd : lcg(1), globals: null,
+      nextId: 140000000000000, primIds: dict(),
       trace: opts.trace && opts.trace.length ? opts.trace.slice() : null, traceRows: [], traceLast: {}
     };
     if (S.trace) for (k = 0; k < S.trace.length; k++) S.traceLast[S.trace[k]] = '';

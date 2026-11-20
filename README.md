@@ -13,7 +13,7 @@ evoluem à medida que se estuda.
   recorrentes, mostra a evolução (dificuldades superadas e pontos de atenção) e recomenda por onde começar a rever.
 - **Treino misturado:** modo infinito com explicação passo a passo e bónus de combo.
 - **Rever erros:** as perguntas falhadas ficam guardadas até serem acertadas.
-- **Treino por tema:** 12 categorias da matéria, de operadores e strings a funções e Turtle.
+- **Treino por tema:** 15 categorias da matéria, de operadores e strings a tuplos, listas, dicionários, comparação entre coleções, funções e Turtle.
 - **Tipos de pergunta:** escolha múltipla, ordenar código (Parsons) e escrita à mão com autoavaliação.
 - **Gamificação:** XP, 6 níveis, conquistas com troféus de bronze, prata e ouro, sequências e dias seguidos.
 - **Mascote personalizável:** personagem, chapéu, aura e cor, desenhados em pixel art.
@@ -49,6 +49,7 @@ js/
     expr.js           Operadores, precedência e print; tipos, conversões e input
     flow.js           if/elif/else, while, break e continue; range, for e acumuladores
     seq.js            Strings (índices, fatias, métodos) e tuplos
+    colecoes.js       Listas, dicionários e diferenças entre tuplos, listas e dicionários
     func.js           Funções: parâmetros, escopo, retorno e valores por omissão
     teoria.js         Conceitos teóricos, ciclos fixos e variáveis, espaços de nomes e imports
   report.js           Análise do relatório cumulativo: conceitos, erros recorrentes, evolução e prioridades

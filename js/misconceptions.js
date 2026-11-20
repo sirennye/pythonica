@@ -2,7 +2,7 @@
 var MISC = (function () {
   'use strict';
 
-  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'func', 'turtle', 'bug', 'order', 'papel'];
+  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'bug', 'order', 'papel'];
 
   // ---------------------------------------------------------------------------------------------
   // Concepts: id -> { id, cat, label, tip, prereq, level }. Labels/tips of ids shared with
@@ -52,6 +52,19 @@ var MISC = (function () {
   C('tup1', 'tup', 1, ['type'], 'Tuplo de um só elemento (x,)', 'É a vírgula que cria o tuplo: (x,) é tuplo, (x) não.');
   C('unpack', 'tup', 2, ['tup1', 'atrib'], 'Desempacotamento de tuplos', 'Associa cada variável à posição correspondente do tuplo.');
   C('pack', 'tup', 3, ['unpack', 'ret-fim'], 'Vários valores no return (tuplo)', 'return a, b devolve o tuplo (a, b): conta os elementos e os parênteses do resultado.');
+  // listas
+  C('list-mut', 'listas', 1, ['index'], 'Mutabilidade de listas (índice e fatia)', 'Ao contrário de strings e tuplos, uma lista pode ser alterada no lugar com L[i] = x ou L[a:b] = seq sem mudar o id(L).');
+  C('list-metodos', 'listas', 2, ['list-mut'], 'Métodos de listas e retorno None', 'append, extend, insert, remove, reverse e sort alteram a lista in-place e devolvem None; só pop devolve o elemento retirado, e sorted(L) devolve uma lista nova.');
+  C('list-copia', 'listas', 3, ['list-mut', 'objeto'], 'Partilha de memória, cópia superficial e deepcopy', 'b = a partilha a mesma lista (aliasing); b = a[:] faz cópia superficial (listas internas continuam partilhadas); copy.deepcopy(a) copia tudo em profundidade.');
+  C('list-comp', 'listas', 2, ['for-var', 'list-mut'], 'Listas por compreensão e split/join', 'Avalia [expr for x in seq if cond] passo a passo; lembra-te que s.split() devolve uma lista de strings e sep.join(L) junta-as numa string.');
+  // dict
+  C('dict-chaves', 'dict', 1, ['type', 'immut'], 'Dicionários: pares chave:valor e chaves imutáveis', 'O acesso faz-se por chave d[k] (nunca por posição/fatia); as chaves são únicas e de tipo imutável (int, str, tuple), enquanto os valores podem ser de qualquer tipo.');
+  C('dict-metodos', 'dict', 2, ['dict-chaves'], 'Métodos de dicionários (get, setdefault, pop, update)', 'd[k] dá KeyError se k não existir, mas d.get(k, default) devolve default sem alterar d; já d.setdefault(k, default) insere k:default se k não existir.');
+  C('dict-iter', 'dict', 2, ['dict-chaves', 'for-var'], 'Percorrer dicionários, contagem e compreensão', 'Iterar sobre d (ou list(d), sorted(d), k in d) atua sobre as chaves; d.values() dá os valores, d.items() dá pares (chave, valor) e d[k] = d.get(k, 0) + 1 conta ocorrências.');
+  // colecoes
+  C('col-mut-chaves', 'colecoes', 1, ['immut', 'list-mut', 'dict-chaves'], 'Mutabilidade e chaves válidas (tuple vs list vs dict)', 'Tuplos são imutáveis (podem ser chaves de dict); listas e dicionários são mutáveis (não podem ser chaves de dict: TypeError: unhashable type).');
+  C('col-acesso-fatias', 'colecoes', 2, ['index', 'slice', 'dict-chaves'], 'Indexação, fatiamento, pertença (in) e erros', 'Tuplos e listas são sequências (acesso por posição 0..len-1, suportam fatias [a:b], dão IndexError); dicionários são mapeamentos (acesso por chave, sem fatias, in testa chaves, dão KeyError).');
+  C('col-metodos-mem', 'colecoes', 3, ['list-metodos', 'list-copia', 'dict-metodos'], 'Métodos in-place vs retorno, cópias e conversões', 'Em tuplos/strings, operações criam objetos novos; em listas/dicionários, métodos como append/sort/update alteram in-place e devolvem None, enquanto + cria objeto novo.');
   // func
   C('func-def', 'func', 1, [], 'Definir e chamar funções', 'def só define; a função corre quando é chamada com parênteses, e os argumentos são calculados primeiro.');
   C('func-args', 'func', 2, ['func-def'], 'Parâmetros e argumentos (por posição)', 'Liga cada argumento ao parâmetro na mesma posição, sejam quais forem os nomes.');
@@ -539,6 +552,144 @@ var MISC = (function () {
     '`a = 1; b = 2; a = b; b = a; print(a, b)` imprime `2 2`, e `a = 1; b = 2; a, b = b, a; print(a, b)` imprime `2 1`.',
     'Com `a = 3` e `b = 8`, quanto valem `a` e `b` depois de `aux = a; a = b; b = aux`?',
     ['VA-2', 'TU-6'], 'Estudo croata com alunos de Python (troca de valores); Sorva 2012');
+
+  // ---- listas ----
+  T('LI-1', 'listas', 'list-metodos', 'lit', 'append e sort devolvem a lista',
+    'Achas que `L.append(x)` ou `L.sort()` devolvem a lista alterada, tal como os métodos das strings.',
+    'Os métodos que alteram a lista no lugar (`append`, `extend`, `insert`, `remove`, `reverse`, `sort`) devolvem `None`; só `pop` devolve o elemento retirado, e `sorted(L)` devolve uma lista nova.',
+    '`L = [3, 1]; x = L.sort(); print(L, x)` imprime `[1, 3] None`, enquanto `L = [3, 1]; x = sorted(L); print(L, x)` imprime `[3, 1] [1, 3]`.',
+    'Se fizeres `L = [1, 2]; L = L.append(3); print(L)`, o que aparece no ecrã?',
+    ['ST-5', 'FN-11'], DOC + ' (estruturas de dados: métodos de listas devolvem None)');
+  T('LI-2', 'listas', 'list-metodos', 'doc', 'append confundido com extend',
+    'Achas que `L.append([4, 5])` junta os elementos 4 e 5 ao fim da lista, ao mesmo nível.',
+    '`append(x)` acrescenta `x` como um único elemento no fim (mesmo que `x` seja outra lista); para juntar os elementos de uma sequência usa-se `extend(seq)` ou `+=`.',
+    '`L = [1, 2]; L.append([3, 4]); print(L)` imprime `[1, 2, [3, 4]]`, mas `L = [1, 2]; L.extend([3, 4]); print(L)` imprime `[1, 2, 3, 4]`.',
+    'Quantos elementos (`len(L)`) tem `L` depois de `L = [1, 2]; L.append([3, 4, 5])`?',
+    ['LI-1'], DOC + ' (list.append vs list.extend)');
+  T('LI-3', 'listas', 'list-copia', 'lit', 'b = a cria uma cópia da lista',
+    'Achas que `b = a` cria uma segunda lista independente com os mesmos elementos.',
+    '`b = a` faz as duas variáveis referenciarem o mesmo objeto (aliasing, mesmo `id`); alterar a lista através de `b` altera-a também para `a`.',
+    '`a = [1, 2]; b = a; b[0] = 9; print(a)` imprime `[9, 2]`, mas `a = [1, 2]; b = a[:]; b[0] = 9; print(a)` imprime `[1, 2]`.',
+    'O que acontece à lista original se a passares a uma função que executa `lst.append(99)`?',
+    ['LI-4', 'LI-5'], 'Sorva 2012 (aliasing de referências); Materiais teóricos da UC');
+  T('LI-4', 'listas', 'list-copia', 'doc', '+ e append têm o mesmo efeito em aliases',
+    'Achas que `nomes = nomes + [\'c\']` e `nomes.append(\'c\')` fazem exatamente o mesmo na memória.',
+    '`nomes + [\'c\']` cria uma lista nova (muda o `id(nomes)` e não afeta outras variáveis que apontavam para a antiga); `nomes.append(\'c\')` altera a lista no lugar (mantém o `id` e afeta todos os aliases).',
+    '`a = [1]; b = a; a = a + [2]; print(b)` imprime `[1]`, enquanto `a = [1]; b = a; a.append(2); print(b)` imprime `[1, 2]`.',
+    'E se usares `a += [2]` em vez de `a = a + [2]`, `b` muda ou mantém-se?',
+    ['LI-3', 'TU-5'], 'Materiais teóricos da UC (Subtilezas: + e append)');
+  T('LI-5', 'listas', 'list-copia', 'doc', 'Fatia [:] copia sublistas internas',
+    'Achas que `copia = L[:]` ou `L.copy()` duplica também as listas que estão dentro de `L`.',
+    '`L[:]` faz uma cópia superficial (shallow copy): a lista exterior é nova, mas as sublistas internas continuam partilhadas. Para copiar em profundidade usa-se `copy.deepcopy(L)`.',
+    '`a = [[1, 2], [3]]; b = a[:]; b[0][0] = 9; print(a)` imprime `[[9, 2], [3]]`, mas com `import copy; a = [[1, 2], [3]]; b = copy.deepcopy(a); b[0][0] = 9; print(a)` imprime `[[1, 2], [3]]`.',
+    'Com `a = [1, [2, 3]]; b = a[:]`, qual das duas altera `a`: `b[0] = 9` ou `b[1][0] = 9`?',
+    ['LI-3', 'LI-6'], 'Materiais teóricos da UC (Cópia Superficial vs Cópia em Profundidade)');
+  T('LI-6', 'listas', 'list-copia', 'doc', '[[]] * n cria listas independentes',
+    'Achas que `[[]] * 3` cria três listas vazias independentes.',
+    'O operador `*` repete referências para a mesma sublista interna (`id(L[0]) == id(L[1])`); para criar sublistas independentes usa-se `[[] for i in range(n)]` ou um ciclo com `append([])`.',
+    '`L = [[]] * 3; L[1].append(2); print(L)` imprime `[[2], [2], [2]]`, enquanto `L = [[] for i in range(3)]; L[1].append(2); print(L)` imprime `[[], [2], []]`.',
+    'No código `L = [[0]] * 2; L[0][0] = 7`, o que mostra `print(L)`?',
+    ['LI-5', 'LI-3'], 'Materiais teóricos da UC (Subtilezas: [[]] * n); ' + DOC + ' (FAQ: listas multidimensionais)');
+  T('LI-7', 'listas', 'list-metodos', 'doc', 'pop(i) e remove(x) confundidos',
+    'Achas que `L.remove(1)` apaga o elemento no índice 1, ou que `L.pop(1)` apaga o valor 1.',
+    '`remove(x)` procura e retira a primeira ocorrência do valor `x` (e devolve `None`); `pop(i)` retira e devolve o elemento na posição `i` (ou o último, em `pop()`).',
+    '`L = [10, 20, 10]; x = L.pop(1); print(L, x)` imprime `[10, 10] 20`, e `L = [10, 20, 10]; L.remove(10); print(L)` imprime `[20, 10]`.',
+    'Com `L = [2, 0, 1]`, que diferença há entre `L.pop(2)` e `L.remove(2)`?',
+    ['LI-1'], DOC + ' (list.pop vs list.remove)');
+  T('LI-8', 'listas', 'list-comp', 'doc', 'str(lista) junta os caracteres como join',
+    'Achas que `str([\'a\', \'b\', \'c\'])` devolve a string `\'abc\'`.',
+    '`str(L)` devolve a representação textual da lista com parênteses retos, aspas e vírgulas; para colar uma lista de strings usa-se `\'\'.join(L)`.',
+    '`\'\'.join([\'a\', \'b\'])` dá `\'ab\'`, enquanto `str([\'a\', \'b\'])` dá `"[\'a\', \'b\']"`; e `list(\'ab\')` dá `[\'a\', \'b\']`.',
+    'Que operação transforma `[\'eu\', \'tu\']` na string `\'eu-tu\'`?',
+    ['TY-5'], 'Materiais teóricos da UC (Split e Join)');
+
+  // ---- dict ----
+  T('DI-1', 'dict', 'dict-chaves', 'doc', 'in procura nos valores do dicionário',
+    'Achas que `x in d` verifica se `x` existe como chave ou como valor no dicionário `d`.',
+    'Num dicionário, `x in d` testa exclusivamente se `x` é uma chave; para procurar nos valores é preciso escrever `x in d.values()`.',
+    '`d = {\'a\': 1, \'b\': 2}; print(\'a\' in d, 1 in d, 1 in d.values())` imprime `True False True`.',
+    'Com `d = {10: 20}`, quanto valem `10 in d` e `20 in d`?',
+    ['DI-5'], 'Materiais teóricos da UC (Dicionários: Operações Básicas); ' + DOC + ' (dict)');
+  T('DI-2', 'dict', 'dict-metodos', 'doc', 'get e setdefault confundidos',
+    'Achas que `d.get(k, v)` insere a chave `k` no dicionário, ou que `d.setdefault(k, v)` substitui o valor quando `k` já existe.',
+    'Quando `k` não existe, `d.get(k, v)` devolve `v` sem alterar `d`, enquanto `d.setdefault(k, v)` devolve `v` e insere `k: v` em `d`. Se `k` já existir, ambos devolvem `d[k]` sem alterar nada.',
+    '`d = {\'a\': 1}; print(d.get(\'b\', 9), len(d))` imprime `9 1`, mas `d = {\'a\': 1}; print(d.setdefault(\'b\', 9), len(d))` imprime `9 2`.',
+    'Com `d = {\'a\': 1}`, quanto devolve `d.setdefault(\'a\', 99)`, e com que valor fica `d[\'a\']`?',
+    ['DI-3'], 'Materiais teóricos da UC (Comparar get e setdefault)');
+  T('DI-3', 'dict', 'dict-chaves', 'doc', 'Acesso por posição ou chave inexistente',
+    'Achas que `d[0]` acede ao primeiro par do dicionário, ou que uma chave inexistente devolve `None`.',
+    'O acesso num dicionário faz-se por chave e nunca por posição: `d[k]` procura a chave `k` e, se ela não existir, lança `KeyError` (para evitar o erro usa-se `d.get(k)`).',
+    '`d = {\'a\': 10, \'b\': 20}; print(d.get(\'c\'))` imprime `None`, enquanto `d[\'c\']` e `d[0]` dão `KeyError`.',
+    'Como obténs o valor associado à chave `\'z\'` em `d`, ou `0` caso a chave não exista, sem provocar `KeyError`?',
+    ['DI-2', 'CO-2'], 'Materiais teóricos da UC (Dicionários: Indexação e KeyError)');
+  T('DI-4', 'dict', 'dict-chaves', 'doc', 'Lista como chave de dicionário',
+    'Achas que qualquer objeto, incluindo uma lista `[1, 2]`, pode servir de chave num dicionário.',
+    'As chaves de um dicionário têm de ser de um tipo imutável (hashable), como `int`, `float`, `str` ou `tuple` (sem elementos mutáveis); os valores é que podem ser de qualquer tipo.',
+    '`d = {(1, 2): \'ok\'}; print(d[(1, 2)])` imprime `ok`, mas `{[1, 2]: \'erro\'}` dá `TypeError`.',
+    'Qual destes pares chave:valor é válido num dicionário: `[\'a\']: 1` ou `\'a\': [1, 2]`?',
+    ['CO-1', 'TU-3'], 'Materiais teóricos da UC (Dicionários: chaves imutáveis e heterogeneidade)');
+  T('DI-5', 'dict', 'dict-iter', 'doc', 'for x in d, list(d) e sorted(d) dão pares ou valores',
+    'Achas que `for x in d:`, `list(d)` ou `sorted(d)` percorrem os valores ou os pares `(chave, valor)`.',
+    'Iterar diretamente sobre um dicionário percorre apenas as chaves (pela ordem de inserção); `sorted(d)` devolve a lista das chaves ordenadas, e `d.items()` dá os pares `(chave, valor)`.',
+    '`d = {\'b\': 1, \'a\': 2}; print(list(d), sorted(d))` imprime `[\'b\', \'a\'] [\'a\', \'b\']`.',
+    'Que método usas no `for c, v in ...:` para receber a chave em `c` e o valor em `v`?',
+    ['DI-1'], 'Materiais teóricos da UC (Ordem e Percorrer Dicionários)');
+  T('DI-6', 'dict', 'dict-iter', 'doc', 'Ordem ao apagar e reinserir uma chave',
+    'Achas que, se apagares uma chave com `del d[k]` e a voltares a atribuir, ela regressa à posição antiga.',
+    'Os dicionários mantêm a ordem de inserção: atualizar uma chave existente mantém a sua posição, mas apagar uma chave e voltar a inseri-la coloca-a no fim.',
+    '`d = {\'a\': 1, \'b\': 2, \'c\': 3}; del d[\'b\']; d[\'b\'] = 9; print(list(d))` imprime `[\'a\', \'c\', \'b\']`.',
+    'Se em vez de `del d[\'b\']` fizesses só `d[\'b\'] = 9`, qual seria o resultado de `list(d)`?',
+    ['DI-5'], 'Materiais teóricos da UC (Dicionários: Ordem a partir de 3.7)');
+  T('DI-7', 'dict', 'dict-metodos', 'doc', 'pop e popitem em dicionários',
+    'Achas que `d.pop(\'a\')` devolve o par `(\'a\', valor)` ou que `d.pop()` sem argumentos funciona num dicionário.',
+    '`d.pop(k)` exige a chave `k`, retira o par e devolve apenas o valor (ou o 2.º argumento `default` se a chave não existir); já `d.popitem()` não leva argumentos e retira e devolve o último par `(chave, valor)` (LIFO).',
+    '`d = {\'a\': 1, \'b\': 2}; print(d.pop(\'a\'), d.popitem())` imprime `1 (\'b\', 2)`.',
+    'O que devolve `d.pop(\'z\', \'Oops!\')` quando `\'z\'` não é chave de `d`?',
+    ['LI-7', 'DI-3'], 'Materiais teóricos da UC (Dicionários: Métodos pop e popitem)');
+  T('DI-8', 'dict', 'dict-chaves', 'doc', 'Chaves repetidas num dicionário',
+    'Achas que um dicionário pode guardar duas entradas com a mesma chave, ou que repetir uma chave dá erro.',
+    'As chaves de um dicionário são todas distintas: atribuir a uma chave já existente (ou repeti-la num literal) substitui o valor anterior e mantém um só par.',
+    '`d = {\'a\': 1, \'b\': 2, \'a\': 5}; print(len(d), d[\'a\'])` imprime `2 5`.',
+    'Quantos elementos tem o dicionário `{1: \'a\', 1.0: \'b\'}`?',
+    ['DI-6'], 'Materiais teóricos da UC (Dicionários: cada chave é associada a um só valor)');
+
+  // ---- colecoes (Tuplos vs Listas vs Dicionários) ----
+  T('CO-1', 'colecoes', 'col-mut-chaves', 'doc', 'Mutabilidade e chaves entre tuple, list e dict',
+    'Achas que listas e tuplos podem ambos ser alterados por índice ou ambos servir de chave num dicionário.',
+    'Tuplos são sequências imutáveis (não suportam `t[i] = x`, mas podem ser chaves de `dict`); listas são sequências mutáveis e dicionários são mapeamentos mutáveis (nenhum dos dois pode ser chave de `dict`).',
+    '`d = {(1, 2): [3, 4]}; d[(1, 2)].append(5); print(d[(1, 2)])` imprime `[3, 4, 5]`, enquanto `{[1, 2]: 3}` e `(1, 2)[0] = 9` dão `TypeError`.',
+    'Porque é que `(1, [2, 3])` também não pode ser chave de um dicionário, apesar de ser um tuplo?',
+    ['TU-3', 'DI-4', 'LI-1'], 'Materiais teóricos da UC (Recordar Sequências, Listas e Dicionários)');
+  T('CO-2', 'colecoes', 'col-acesso-fatias', 'doc', 'Fatiamento e indexação em sequências vs dicionários',
+    'Achas que os dicionários suportam fatiamento `d[a:b]` como os tuplos e as listas, ou que dão `IndexError`.',
+    'Tuplos e listas são sequências indexadas por posição (`0` a `len - 1`), suportam fatiamento `[a:b]` e lançam `IndexError`; dicionários são acedidos por chave, não têm fatiamento (`d[a:b]` dá `TypeError`) e lançam `KeyError`.',
+    '`t = (10, 20, 30); L = [10, 20, 30]; print(t[1:], L[1:])` imprime `(20, 30) [20, 30]`, mas `d = {0: 10, 1: 20}; d[0:1]` dá `TypeError`.',
+    'Com `L = [10, 20]` e `d = {1: 10, 2: 20}`, que erro dá `L[5]` e que erro dá `d[0]`?',
+    ['DI-3', 'ST-3'], 'Materiais teóricos da UC (Dicionários: Porque não existe fatiamento??)');
+  T('CO-3', 'colecoes', 'col-acesso-fatias', 'doc', 'Comportamento de in e for nas três coleções',
+    'Achas que `x in col` procura sempre nos valores armazenados, quer `col` seja tuplo, lista ou dicionário.',
+    'Em tuplos e listas, `x in col` e `for x in col:` percorrem os elementos; num dicionário, percorrem apenas as chaves (para os valores usa-se `d.values()`).',
+    '`t = (10,); L = [10]; d = {1: 10}; print(10 in t, 10 in L, 10 in d)` imprime `True True False`.',
+    'Para o mesmo `d = {1: 10}`, quanto vale `1 in d` e quanto vale `(1, 10) in d.items()`?',
+    ['DI-1', 'DI-5'], 'Materiais teóricos da UC (Operações Básicas em Tuplos, Listas e Dicionários)');
+  T('CO-4', 'colecoes', 'col-metodos-mem', 'doc', 'Literais vazios e de um elemento: (), [], {}',
+    'Achas que `(5)` é um tuplo de um elemento ou que `{}` cria um tuplo/lista.',
+    '`()` é o tuplo vazio e `(5,)` é um tuplo de 1 elemento (`(5)` é o inteiro `5`); `[]` é a lista vazia e `[5]` é uma lista de 1 elemento; `{}` é o dicionário vazio.',
+    '`print(type((5)), type((5,)), type([5]), type({}))` imprime `<class \'int\'> <class \'tuple\'> <class \'list\'> <class \'dict\'>`.',
+    'Quantos elementos têm `()`, `([],)` e `[()]`?',
+    ['TU-1'], 'Materiais teóricos da UC (Literais de Tuplos, Listas e Dicionários)');
+  T('CO-5', 'colecoes', 'col-metodos-mem', 'doc', 'Mutação in-place vs criação de objeto novo',
+    'Achas que concatenar com `+` altera a coleção original ou que os métodos de lista/dicionário funcionam em tuplos.',
+    'Tuplos não têm métodos que os modifiquem (`append`, `sort`, `pop` dão `AttributeError`) e `t + (x,)` cria um tuplo novo; listas e dicionários alteram-se no lugar com `L.append(x)` / `d[k] = v` mantendo o `id`, mas `L + [x]` cria uma lista nova.',
+    '`t = (1, 2); L = [1, 2]; L.append(3); print(t + (3,), L)` imprime `(1, 2, 3) [1, 2, 3]`, enquanto `t.append(3)` dá `AttributeError`.',
+    'Qual das três estruturas não permite usar a instrução `del col[0]`?',
+    ['TU-3', 'LI-4', 'LI-1'], 'Materiais teóricos da UC (Mutabilidade em Sequências e Dicionários)');
+  T('CO-6', 'colecoes', 'col-metodos-mem', 'doc', 'Conversões entre tuplos, listas e dicionários',
+    'Achas que `list(d)` devolve uma lista de pares `[chave, valor]` ou que `dict([1, 2])` cria um dicionário.',
+    '`list(t)` e `tuple(L)` convertem todos os elementos entre sequência mutável e imutável; `list(d)` e `tuple(d)` extraem apenas as chaves de `d` (para pares usa-se `list(d.items())`); e `dict(seq)` exige uma sequência de pares `(chave, valor)`, como `zip(chaves, valores)`.',
+    '`d = {\'a\': 1, \'b\': 2}; print(tuple(d), list(d.values()))` imprime `(\'a\', \'b\') [1, 2]`.',
+    'O que devolve `dict(zip((\'x\', \'y\'), [10, 20]))`?',
+    ['DI-5'], 'Materiais teóricos da UC (Construtores list, tuple e dict)');
 
   // ---- func ----
   T('FN-1', 'func', 'func-def', 'lit', 'def corre a função',
