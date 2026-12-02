@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "css/pixel.css"
+        ],
+        "createdAt": "2026-12-02T09:09:30.021Z",
+        "reason": "Claude triage: pixel.css L163 is .foot::before, a full-width dotted floor line across the top of the footer (left:0; right:0; height:4px), not a bar down one side of a box; predates this session (commit a4466da)"
+      }
+    ]
+  }
+}
