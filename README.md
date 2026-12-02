@@ -1,26 +1,32 @@
-# Simulador da Frequência
+# Pythonica
 
-Plataforma de revisão gamificada para a Frequência de **Introdução à Programação (Python)** da licenciatura LIACD.
-As perguntas são geradas proceduralmente a cada sessão, e o progresso, as conquistas e um mascote em pixel art
-evoluem à medida que se estuda.
+Um jogo em pixel art para aprender **Python**. Atravessas sete mundos, cada um com níveis e um boss no fim, e as
+perguntas são geradas a cada jogada e verificadas por um mini-interpretador de Python. O progresso, as conquistas e
+um mascote personalizável evoluem à medida que jogas.
 
-## Funcionalidades
+## Como se joga
 
-- **Simulado oficial:** 20 perguntas de todos os temas, com cronómetro e nota de 0 a 20. O progresso é guardado a
-  cada resposta, por isso podes sair e retomar mais tarde onde paraste (o tempo fora não conta).
-- **Relatório de progresso:** cada simulado concluído é uma fase. O relatório cumulativo guarda o histórico das fases
-  com as respostas erradas, a resposta certa e a explicação, liga cada erro aos temas e conceitos, identifica erros
-  recorrentes, mostra a evolução (dificuldades superadas e pontos de atenção) e recomenda por onde começar a rever.
-- **Treino misturado:** modo infinito com explicação passo a passo e bónus de combo.
-- **Rever erros:** as perguntas falhadas ficam guardadas até serem acertadas.
-- **Treino por tema:** 15 categorias da matéria, de operadores e strings a tuplos, listas, dicionários, comparação entre coleções, funções e Turtle.
-- **Tipos de pergunta:** escolha múltipla, ordenar código (Parsons) e escrita à mão com autoavaliação.
-- **Gamificação:** XP, 6 níveis, conquistas com troféus de bronze, prata e ouro, sequências e dias seguidos.
-- **Mascote personalizável:** personagem, chapéu, aura e cor, desenhados em pixel art.
-- **Efeitos de jogo:** partículas e fogo de artifício em pixel art, XP a flutuar e cartões de celebração ao subir
-  de nível ou ganhar um troféu.
-- **Tema claro e escuro**, cada um com o seu cenário pixel (dia com sol e nuvens, noite com estrelas, lua e cidade),
-  sons chiptune sintetizados e progresso guardado localmente no navegador.
+- **Mapa de 7 mundos:** Primeiros Passos, Floresta do Controlo, Vale das Sequências, Torre das Funções, Mercado das
+  Coleções, Jardim da Turtle e Biblioteca dos Ficheiros. Ao todo são 49 níveis e 7 bosses.
+- **Níveis:** cada nível treina um conceito (ou dois pequenos), com 6 perguntas cada vez mais difíceis e 3 corações.
+  As estrelas dependem dos erros (0 erros dão 3★, 1 erro dá 2★, 2 erros dão 1★), e ver a pista custa uma estrela.
+  O nível seguinte abre com 1★.
+- **Bosses:** abrem quando todos os níveis do mundo têm pelo menos 1★. Cada acerto tira um ponto de vida ao boss e
+  cada erro custa um coração. Vencer o boss abre o mundo seguinte. O boss final, o Guardião dos Registos, é uma
+  missão em quatro tarefas: um analisador de registos (logs) de uma API.
+- **Livro de Feitiços:** uma mini-lição por conceito (a ideia, um exemplo com o resultado e a armadilha mais comum).
+  Aparece na primeira vez que entras num nível, e há um link para ela sempre que falhas uma pergunta.
+- **Fora do mapa:** Treino livre por tema (sem corações), Treino rápido com tudo misturado, Rever erros (as perguntas
+  falhadas ficam guardadas até as acertares) e Progresso (a mestria de cada conceito e os que precisam de mais treino).
+- **Tipos de pergunta:** escolha múltipla, escrever o resultado, completar a linha em falta, ordenar código
+  (Parsons), encontrar o erro, ler código e escrever funções à mão com autoavaliação.
+- **Ficheiros virtuais:** as perguntas de ficheiros mostram o conteúdo do ficheiro, e o mini-interpretador corre o
+  código sobre ele (open, modos, read/readline/readlines, write, with, seek/tell e csv).
+- **Gamificação:** XP, 6 títulos, estrelas, conquistas com troféus de bronze, prata e ouro, sequências e dias seguidos,
+  efeitos em pixel art, sons chiptune e tema claro e escuro.
+
+O progresso fica guardado no navegador. Quem tinha progresso da versão anterior (o simulador da frequência)
+mantém o XP, as conquistas e o mascote, e o mapa abre-se de acordo com a mestria que já tinha.
 
 ## Tecnologia
 
@@ -38,11 +44,13 @@ css/
   pixel.css           Detalhes em pixel art: sprites inline, sombras duras, animações em degraus
   background.css      Cenário de fundo em pixel art, em camadas, para o tema claro e o escuro
   fx.css              Efeitos: partículas, textos flutuantes, flash, tremor e cartões de celebração
+  game.css            Mapa dos mundos, níveis, corações, bosses, lições e ficheiros virtuais
 js/
   sfx.js              Sintetizador de som chiptune
   pixel-assets.js     Motor de pixel art: avatares, insígnias de nível, troféus e ícones
+  art.js              Bosses dos mundos e ícones do jogo (corações, estrelas, ficheiro, livro, pista)
   misconceptions.js   Catálogo de conceções erradas, conceitos com pré-requisitos e cartões de feedback
-  pymini.js           Mini-interpretador do subconjunto de Python do exame, com simulação de conceções erradas
+  pymini.js           Mini-interpretador de um subconjunto de Python, com ficheiros virtuais e simulação de conceções erradas
   questions.js        Motor de perguntas com semente: categorias, templates, construção, validação e correção
   adapt.js            Modelo de aprendizagem: Elo por conceito, níveis, revisão espaçada e rotação de formatos
   tpl/
@@ -52,14 +60,26 @@ js/
     colecoes.js       Listas, dicionários e diferenças entre tuplos, listas e dicionários
     func.js           Funções: parâmetros, escopo, retorno e valores por omissão
     teoria.js         Conceitos teóricos, ciclos fixos e variáveis, espaços de nomes e imports
-  report.js           Análise do relatório cumulativo: conceitos, erros recorrentes, evolução e prioridades
+    fich.js           Ficheiros: abrir, ler, escrever, with, seek/tell, ficheiro para dicionário, CSV e matplotlib
+    extra.js          Reforço: funções, turtle/math/random, tuplos, teoria, ler código e escrever funções à mão
+    missao.js         Missão final: o analisador de registos, em quatro tarefas
+  worlds.js           Os 7 mundos: níveis, conceitos de cada nível, bosses e as etapas da missão
+  lessons.js          Livro de Feitiços: uma mini-lição por conceito
   fx.js               Motor de partículas e celebrações em pixel art
-  app.js              Estado, gamificação, ecrãs e eventos
+  app.js              Estado e progresso, mapa, níveis, bosses, lições, treino, conquistas, mascote e eventos
 ```
 
-Os scripts são carregados por ordem e partilham oito globais (`SFX`, `PIXEL_ASSETS`, `MISC`, `PYMINI`, `GEN`, `ADAPT`,
-`REPORT`, `FX`) e a função `launchConfetti`. Os pacotes em `js/tpl/` registam os seus templates com `GEN.register`. Assim, o projeto
-funciona aberto diretamente do disco, sem servidor.
+Os scripts são carregados por ordem e partilham globais (`SFX`, `PIXEL_ASSETS`, `GAME_ART`, `MISC`, `PYMINI`, `GEN`,
+`ADAPT`, `WORLDS`, `LESSONS`, `FX`) e a função `launchConfetti`. Os pacotes em `js/tpl/` registam os seus templates com
+`GEN.register`. Assim, o projeto funciona aberto diretamente do disco, sem servidor.
+
+### Acrescentar conteúdo
+
+1. Escreve os templates num pacote em `js/tpl/` (cada um com `cat`, `concept`, `level` e `formats`) e liga o ficheiro
+   no `index.html`. As respostas são calculadas pelo `pymini`, por isso basta gerar o código; para ficheiros, passa
+   o conteúdo em `files`.
+2. Se o conceito for novo, declara-o em `misconceptions.js` (função `C`) e escreve a lição em `lessons.js`.
+3. Para o pôr no mapa, acrescenta um nível em `worlds.js` com o par `[categoria, conceito]`.
 
 ## Como correr
 

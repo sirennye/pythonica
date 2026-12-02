@@ -11,3 +11,6 @@ node_modules/
 .idea/
 .vercel/
 .vercel
+
+# Impeccable: cache local do detector (caminhos absolutos e IDs de sessão)
+.impeccable/hook.cache.json

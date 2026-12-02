@@ -1234,6 +1234,11 @@ var PIXEL_ASSETS = (function () {
     renderLevelIcon: renderLevelIcon,
     renderPixelAvatar: renderPixelAvatar,
     renderPixelIcon: renderPixelIcon,
-    renderTrophy: renderTrophy
+    renderTrophy: renderTrophy,
+    // low-level helpers, used by art.js for bosses and game icons
+    makeGrid: makeGrid,
+    outlineComposite: outlineComposite,
+    cellsToRects: cellsToRects,
+    pixelSvg: pixelSvg
   };
 })();

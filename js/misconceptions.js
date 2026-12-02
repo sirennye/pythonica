@@ -2,7 +2,7 @@
 var MISC = (function () {
   'use strict';
 
-  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'bug', 'order', 'papel'];
+  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'fich', 'missao', 'bug', 'order', 'papel'];
 
   // ---------------------------------------------------------------------------------------------
   // Concepts: id -> { id, cat, label, tip, prereq, level }. Labels/tips of ids shared with
@@ -79,6 +79,17 @@ var MISC = (function () {
   C('random', 'turtle', 2, ['imports', 'range-fim'], 'random.randint (limites inclusivos)', 'randint(a, b) inclui os dois extremos, ao contrário do range.');
   C('turtle', 'turtle', 1, [], 'Comandos turtle e ângulos', 'Simula os comandos com uma seta no papel e soma os ângulos com o sinal certo.');
   // bug
+  // fich
+  C('fich-abrir', 'fich', 1, ['type'], 'Abrir e fechar ficheiros (open, modos, close)', 'open(nome, modo) devolve um objeto ficheiro: \'r\' lê (o ficheiro tem de existir), \'w\' cria ou apaga tudo, \'a\' acrescenta no fim. Fecha sempre com close().');
+  C('fich-ler', 'fich', 1, ['fich-abrir', 'str-metodos'], 'Ler: read, readline e readlines', 'read() devolve o texto todo numa string, readline() uma linha (com o \\n no fim) e readlines() uma lista de linhas. Cada leitura continua onde a anterior parou.');
+  C('fich-iter', 'fich', 2, ['fich-ler', 'for-var'], 'Percorrer um ficheiro linha a linha', 'for linha in f dá uma linha de cada vez, sempre com o \\n no fim: usa strip() antes de comparar ou converter e split() para separar os campos.');
+  C('fich-escrever', 'fich', 2, ['fich-abrir'], 'Escrever: write, modos w e a', 'write(s) só aceita strings, não muda de linha sozinho e devolve o número de caracteres escritos. \'w\' apaga o que lá estava; \'a\' acrescenta no fim.');
+  C('fich-with', 'fich', 2, ['fich-abrir'], 'with: fechar automaticamente', 'with open(...) as f: fecha o ficheiro quando o bloco acaba, mesmo que haja um erro. Depois do bloco, f.closed é True.');
+  C('fich-seek', 'fich', 3, ['fich-ler', 'fich-escrever'], 'Navegar: seek, tell, r+ e w+', 'tell() diz a posição atual e seek(n) muda-a. r+ lê e escreve a partir do início sem apagar; w+ apaga primeiro. Depois de escrever, faz seek(0) para voltar a ler.');
+  C('fich-dados', 'fich', 3, ['fich-iter', 'dict-iter', 'conv'], 'Ficheiro para lista ou dicionário (e CSV)', 'Para cada linha: strip(), split(separador), converte os números com int() ou float() e guarda na estrutura. O csv.reader faz o split por vírgulas e trata as aspas.');
+  C('fich-graf', 'fich', 2, ['fich-dados'], 'Visualizar dados com matplotlib', 'plt.plot(xs, ys) liga pontos com linhas, plt.bar desenha barras e plt.show() mostra a janela. xs e ys têm de ter o mesmo comprimento.');
+  // missao
+  C('logs', 'missao', 3, ['str-metodos', 'unpack', 'dict-iter', 'list-metodos'], 'Missão: analisador de registos', 'Parte o problema em passos pequenos: limpar cada linha (split e strip), guardar em tuplos, agrupar em dicionários e só no fim ordenar e formatar.');
   C('traceback', 'bug', 1, [], 'Ler um traceback', 'Lê de baixo para cima: o tipo de erro e a mensagem estão na última linha; só depois procura a linha indicada.');
   C('sintaxe', 'bug', 1, ['traceback'], 'Erros de sintaxe e indentação', 'Procura dois pontos, parênteses e aspas por fechar, = no lugar de == e recuos incoerentes, também na linha anterior.');
   C('erro-exec', 'bug', 2, ['traceback', 'type'], 'Erros de execução e erros lógicos', 'Associa cada erro à causa: NameError (nome), TypeError (tipo), ValueError (valor), IndexError (índice); um ciclo infinito não dá erro nenhum.');
@@ -858,6 +869,44 @@ var MISC = (function () {
     'Num traceback que começa com `Traceback (most recent call last):` e acaba com `TypeError: can only concatenate str (not "int") to str`, o erro é o `TypeError` da última linha.',
     'Se a última linha de um traceback for `ValueError: invalid literal for int() with base 10: \'abc\'`, qual é o tipo de erro e que valor o causou?',
     ['ER-1', 'ER-5'], DOC + ' (exceções incorporadas)');
+  // ---- fich ----
+  T('FI-1', 'fich', 'fich-ler', 'doc', 'readline() sem o \\n',
+    'Achas que `readline()` devolve a linha sem a mudança de linha no fim.',
+    'Cada linha lida de um ficheiro (por `readline()`, `readlines()` ou pelo `for`) traz o `\\n` no fim, exceto talvez a última; usa `strip()` para o tirar.',
+    'Com o ficheiro `a\\nb\\n`, `readline()` devolve `\'a\\n\'` e não `\'a\'`.',
+    'O que mostra `print(len(f.readline()))` se a primeira linha do ficheiro for `ola`?',
+    ['FI-3'], DOC + ' (io.TextIOWrapper.readline)');
+  T('FI-2', 'fich', 'fich-escrever', 'doc', 'O modo w acrescenta',
+    'Achas que abrir com `\'w\'` acrescenta texto ao que já está no ficheiro.',
+    'O modo `\'w\'` apaga o conteúdo logo ao abrir; para acrescentar no fim usa `\'a\'`.',
+    'Se `n.txt` tiver `antes`, depois de `open(\'n.txt\', \'w\').write(\'x\')` fica só `x`.',
+    'Que modo usarias para guardar um registo novo num ficheiro de histórico sem perder os anteriores?',
+    ['FI-4'], DOC + ' (open, modos)');
+  T('FI-3', 'fich', 'fich-ler', 'doc', 'Ler outra vez começa do início',
+    'Achas que cada `read()` volta a ler o ficheiro desde o princípio.',
+    'O ficheiro tem uma posição atual: cada leitura avança-a, e depois de ler tudo `read()` devolve `\'\'`. Só `seek(0)` volta ao início.',
+    'Depois de `f.read()`, um segundo `f.read()` devolve a string vazia.',
+    'O que devolve `f.readline()` logo a seguir a `f.readlines()`?',
+    ['FI-1'], DOC + ' (io, posição no ficheiro)');
+  T('FI-4', 'fich', 'fich-escrever', 'lit', 'write() muda de linha',
+    'Achas que `write()` funciona como o `print` e muda de linha sozinho.',
+    '`write(s)` escreve exatamente `s`: para mudar de linha tens de escrever `\'\\n\'`. Além disso só aceita strings e devolve o número de caracteres escritos.',
+    'Dois `f.write(\'a\')` seguidos deixam `aa` no ficheiro, na mesma linha.',
+    'Como escreverias os números 1, 2 e 3 em linhas diferentes com `write`?',
+    ['FI-2'], DOC + ' (io.TextIOWrapper.write)');
+  T('FI-5', 'fich', 'fich-abrir', 'doc', 'Abrir para leitura cria o ficheiro',
+    'Achas que `open(nome)` cria o ficheiro quando ele não existe.',
+    'Com o modo por omissão `\'r\'`, um ficheiro inexistente dá `FileNotFoundError`; só `\'w\'` e `\'a\'` o criam.',
+    '`open(\'nao_existe.txt\')` dá `FileNotFoundError`, mas `open(\'nao_existe.txt\', \'a\')` cria-o vazio.',
+    'Que modo podes usar para abrir um ficheiro que talvez ainda não exista, sem apagar nada?',
+    ['FI-2'], DOC + ' (open)');
+  T('FI-6', 'fich', 'fich-with', 'doc', 'Usar o ficheiro depois do with',
+    'Achas que depois do bloco `with` ainda podes ler do ficheiro.',
+    'O `with` fecha o ficheiro no fim do bloco: depois disso, ler ou escrever dá `ValueError: I/O operation on closed file`.',
+    'Depois de `with open(\'t.txt\') as f: pass`, `f.read()` dá erro e `f.closed` é `True`.',
+    'Onde tem de ficar o `for linha in f:` para funcionar: dentro ou fora do `with`?',
+    ['FI-3'], DOC + ' (with, gestores de contexto)');
+
   T('ER-3', 'bug', 'sintaxe', 'doc', 'Com SyntaxError, as linhas de cima correm',
     'Achas que, havendo um `SyntaxError` a meio do ficheiro, as linhas antes dele ainda correm.',
     'Python verifica a sintaxe do ficheiro inteiro antes de correr: com um `SyntaxError`, nenhuma linha corre.',
