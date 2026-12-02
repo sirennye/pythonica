@@ -939,7 +939,8 @@ var GEN = (function () {
     try { return make0(cat, opts); } catch (e) { return null; }
   }
   function make0(cat, opts) {
-    var legacy = opts === undefined || opts === null;
+    // legacy: one-dimensional Parsons (indentation comes with the pieces); also asked for with opts.legacy
+    var legacy = opts === undefined || opts === null || (isObj(opts) && opts.legacy === true);
     opts = isObj(opts) ? opts : {};
     if (!byId(cat)) return null;
     var kinds = Array.isArray(opts.kinds) ? strArr(opts.kinds, 12) : (legacy ? LEGACY_KINDS : null);

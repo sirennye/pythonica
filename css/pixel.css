@@ -110,19 +110,6 @@
   font-weight: 400;
   line-height: 2;
 }
-.ring-days {
-  font-family: 'Press Start 2P', ui-monospace, monospace;
-  font-size: 32px;
-  font-weight: 400;
-  line-height: 1.2;
-}
-.grade .big {
-  font-family: 'Press Start 2P', ui-monospace, monospace;
-  font-size: 64px;
-  font-weight: 400;
-  line-height: 1.1;
-}
-.grade .big small { font-size: 24px; }
 .pill {
   font-family: 'Press Start 2P', ui-monospace, monospace;
   font-size: 8px;
@@ -212,8 +199,6 @@
 }
 
 @media (max-width: 768px) {
-  .grade .big { font-size: 40px; }
-  .grade .big small { font-size: 16px; }
   .hero-main::before { right: 16px; }
 }
 @media (max-width: 500px) {

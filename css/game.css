@@ -1,0 +1,220 @@
+/* Jogo: cores dos mundos, mapa com caminho de níveis, corações, boss, lições, ficheiros virtuais e respostas escritas */
+
+:root {
+  --w1: #0D9488;
+  --w2: #16A34A;
+  --w3: #9333EA;
+  --w4: #2563EB;
+  --w5: #EA580C;
+  --w6: #65A30D;
+  --w7: #4F46E5;
+}
+[data-theme="dark"] {
+  --w1: #2DD4BF;
+  --w2: #4ADE80;
+  --w3: #C084FC;
+  --w4: #60A5FA;
+  --w5: #FB923C;
+  --w6: #A3E635;
+  --w7: #A5B4FC;
+}
+
+/* ---------- Hero side: the journey ---------- */
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+.journey { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.journey-big { display: flex; align-items: center; gap: 10px; }
+.journey-big b { font-family: 'Press Start 2P', ui-monospace, monospace; font-weight: 400; font-size: 32px; line-height: 1.2; }
+.journey-big span { color: var(--muted); font-weight: 700; }
+.journey-bosses { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+
+/* ---------- World map ---------- */
+.worlds { display: flex; flex-direction: column; gap: 18px; }
+.world {
+  padding: 22px;
+  border-top: 6px solid var(--wc);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--wc) 30%, transparent), var(--shadow);
+}
+.world.locked { opacity: 0.72; border-top-color: var(--line-hover); box-shadow: var(--shadow); }
+.world-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.world-boss-art { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: color-mix(in srgb, var(--wc) 14%, var(--surface2)); }
+.world-title { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; }
+.world-title h3 { font-size: 16px; line-height: 1.5; color: var(--wc); }
+.world.locked .world-title h3 { color: var(--muted); }
+.world-title p { margin: 0; font-size: 14.5px; }
+.world-stars {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px;
+  padding: 6px 12px; border-radius: var(--radius-full); background: var(--surface2); border: 1px solid var(--line);
+}
+.world-lock { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--muted); font-weight: 600; }
+
+/* The path: numbered nodes in a row that wraps, joined by a dashed trail */
+.path {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 14px 12px;
+}
+.path li { position: relative; display: flex; }
+.path li + li::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 34px;
+  width: 12px;
+  border-top: 3px dashed color-mix(in srgb, var(--wc) 45%, var(--line));
+}
+.node {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  text-align: center;
+  transition: transform 0.15s steps(2, end), box-shadow 0.15s;
+}
+.node:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.node-n {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  font-family: 'Press Start 2P', ui-monospace, monospace; font-size: 14px; line-height: 1;
+  border-radius: 10px; background: var(--surface2); color: var(--muted);
+}
+.node-name { font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--ink2); min-height: 2.6em; display: flex; align-items: center; }
+.node-stars { display: inline-flex; gap: 1px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.node.open { border-color: var(--wc); box-shadow: 0 4px 0 color-mix(in srgb, var(--wc) 55%, transparent); }
+.node.open .node-n { background: var(--wc); color: #FFFFFF; animation: nodePulse 1.6s steps(2, end) infinite; }
+.node.done { border-color: color-mix(in srgb, var(--wc) 40%, var(--line)); }
+.node.done .node-n { background: color-mix(in srgb, var(--wc) 18%, var(--surface2)); color: var(--wc); }
+.node.closed { cursor: not-allowed; opacity: 0.55; }
+.node:not(.closed):hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--wc) 55%, transparent); }
+.node:not(.closed):active { transform: translateY(2px); box-shadow: none; }
+.node.boss { background: color-mix(in srgb, var(--wc) 8%, var(--surface)); }
+.node.boss .node-stars { color: var(--wc); font-family: 'Press Start 2P', ui-monospace, monospace; font-size: 7px; line-height: 1.8; }
+.node.boss.closed .node-stars { color: var(--muted); }
+.node-boss-art { display: grid; place-items: center; width: 40px; height: 40px; }
+@keyframes nodePulse { 50% { transform: translateY(-2px); } }
+
+/* ---------- In a level or boss fight ---------- */
+.hearts { display: inline-flex; gap: 2px; align-items: center; }
+.hearts.lost { animation: heartShake 0.4s steps(4, end); }
+@keyframes heartShake { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.mini-mascot {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px;
+  background: var(--surface2); border-radius: var(--radius-full); border: 1px solid var(--line); font-size: 12px; font-weight: 700;
+}
+.level-dots { display: flex; gap: 6px; margin-top: 14px; }
+.level-dots + .qhead { margin-top: 12px; }
+.level-dots i { flex: 1; height: 8px; border-radius: 2px; background: var(--surface3); }
+.level-dots i.cur { background: var(--primary); opacity: 0.45; }
+.level-dots i.ok { background: var(--ok); }
+.level-dots i.no { background: var(--bad); }
+.hint-btn { min-height: 34px !important; padding: 4px 12px !important; font-size: 13px !important; margin-left: auto; gap: 6px; }
+.hint-box {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px;
+  border-radius: var(--radius-md); background: var(--goldbg); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  font-size: 15px; line-height: 1.5;
+}
+
+.boss-bar { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 14px 18px; }
+.boss-bar.hit .boss-art { animation: bossHit 0.5s steps(5, end); }
+@keyframes bossHit { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+.boss-art { display: grid; place-items: center; }
+.boss-info { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.boss-info b { font-family: 'Press Start 2P', ui-monospace, monospace; font-weight: 400; font-size: 12px; line-height: 1.6; }
+.hp { height: 14px; background: var(--surface3); border: 2px solid var(--ink); }
+.hp i { display: block; height: 100%; background: linear-gradient(var(--bad), color-mix(in srgb, var(--bad) 70%, #000)); transition: width 0.4s steps(6, end); }
+.hp-txt { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.stage-intro { margin-top: 12px; padding: 14px 18px; border-left: 4px solid var(--w7); }
+.stage-intro p { margin: 6px 0 0; }
+
+/* ---------- Virtual files, typed answers and targets ---------- */
+.files { display: flex; flex-wrap: wrap; gap: 12px; margin: 4px 0 14px; }
+.file-card {
+  margin: 0; flex: 1 1 220px; min-width: 0; border-radius: var(--radius-md); overflow: hidden;
+  border: 1px solid var(--line); background: var(--surface2);
+}
+.file-card figcaption {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13.5px; font-weight: 700;
+  border-bottom: 1px dashed var(--line);
+}
+.file-card figcaption .muted { margin-left: auto; font-weight: 600; font-size: 12.5px; }
+.file-body { margin: 0; padding: 10px 12px; font-family: 'Atkinson Hyperlegible Mono', ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.6; overflow-x: auto; }
+.file-body .fl { display: block; white-space: pre; }
+.file-body .fn { display: inline-block; width: 2.2em; color: var(--muted); user-select: none; font-size: 12px; }
+.file-body .nl { color: var(--muted); opacity: 0.7; margin-left: 2px; user-select: none; }
+.target { margin: 10px 0 4px; }
+.target pre, .lesson-out pre, .ans-block, .inline-out {
+  margin: 6px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--line);
+  white-space: pre-wrap; font-size: 15px; line-height: 1.5;
+}
+.inline-out { display: block; }
+.answer {
+  width: 100%; box-sizing: border-box; margin: 12px 0 10px; padding: 12px 14px; font-size: 16px; line-height: 1.5;
+  border-radius: var(--radius-md); border: 2px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical;
+}
+.answer:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
+.answer[readonly] { background: var(--surface2); }
+.checklist { margin: 12px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+
+/* ---------- Lessons and the spell book ---------- */
+.lesson { display: flex; flex-direction: column; gap: 12px; }
+.lesson h3 { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.6; }
+.lesson p { margin: 0; line-height: 1.6; }
+.lesson-trap {
+  display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius-md);
+  background: var(--badbg); border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+}
+.lesson-modal { max-width: 720px; }
+.lesson-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-weight: 700; }
+.book-list { display: flex; flex-direction: column; gap: 10px; }
+.book-item { padding: 0; }
+.book-item > summary {
+  cursor: pointer; list-style: none; padding: 16px 20px; font-weight: 800; font-size: 15.5px; display: flex; align-items: center; gap: 10px;
+}
+.book-item > summary::-webkit-details-marker { display: none; }
+.book-item > summary::before { content: '▸'; color: var(--muted); }
+.book-item[open] > summary::before { content: '▾'; }
+.book-item > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: var(--radius-lg); }
+.book-body { padding: 0 20px 20px; }
+.chip.new { font-size: 11px; padding: 2px 8px; background: var(--primary); color: #FFFFFF; border-color: transparent; }
+
+/* ---------- End of a level or boss ---------- */
+.end { margin-top: 20px; padding: 32px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; border-top: 6px solid var(--wc); }
+.end h1 { font-size: 24px; }
+.end h2 { font-size: 16px; line-height: 1.6; }
+.end p { margin: 0; max-width: 560px; }
+.end-stars { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.end.won .end-stars svg { animation: starPop 0.6s steps(3, end) both; }
+.end.won .end-stars svg:nth-child(2) { animation-delay: 0.15s; }
+.end.won .end-stars svg:nth-child(3) { animation-delay: 0.3s; }
+@keyframes starPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.end-unlock { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--primary); }
+
+@media (max-width: 620px) {
+  .world { padding: 16px; }
+  .path { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px 8px; }
+  .path li + li::before { display: none; }
+  .node-name { font-size: 11.5px; }
+  .boss-bar { padding: 12px; gap: 10px; }
+  .hint-btn { margin-left: 0; }
+  .journey-big b { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node.open .node-n, .hearts.lost, .boss-bar.hit .boss-art, .end.won .end-stars svg { animation: none; }
+}

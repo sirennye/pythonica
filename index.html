@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Simulador da Frequência · Python IP (LIACD)</title>
+  <title>Pythonica · Aprende Python a jogar</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='22' font-weight='700' text-anchor='middle' fill='%23fff'%3E%CE%BB%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="Simulador e plataforma interativa de revisão gamificada para a Frequência de Introdução à Programação (Python / LIACD). Com avatares em pixels personalizáveis, insígnias de nível e animações dinâmicas.">
+  <meta name="description" content="Pythonica: um jogo em pixel art para aprender Python. Sete mundos com níveis, bosses e lições, de print e ciclos a listas, dicionários e ficheiros. As perguntas são geradas na hora e verificadas por um mini-interpretador.">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/base.css?v=2">
-  <link rel="stylesheet" href="css/components.css?v=2">
-  <link rel="stylesheet" href="css/pixel.css?v=2">
-  <link rel="stylesheet" href="css/background.css?v=2">
-  <link rel="stylesheet" href="css/fx.css?v=2">
+  <link rel="stylesheet" href="css/base.css?v=3">
+  <link rel="stylesheet" href="css/components.css?v=3">
+  <link rel="stylesheet" href="css/pixel.css?v=3">
+  <link rel="stylesheet" href="css/background.css?v=3">
+  <link rel="stylesheet" href="css/fx.css?v=3">
+  <link rel="stylesheet" href="css/game.css?v=3">
 </head>
 <body>
 
@@ -29,22 +30,12 @@
     <div class="bg-horizon"></div>
   </div>
 
-  <!-- SVG Gradients Definition -->
-  <svg width="0" height="0" style="position:absolute;">
-    <defs>
-      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#4F46E5" />
-        <stop offset="100%" stop-color="#06B6D4" />
-      </linearGradient>
-    </defs>
-  </svg>
-
   <div class="wrap">
     <!-- Top Nav with Theme Switch, Sound Toggle & Pixel Avatar -->
     <header class="nav-bar">
       <div class="brand-tag">
         <span class="brand-icon">λ</span>
-        <span>LIACD · Introdução à Programação</span>
+        <span>Pythonica · Aprende Python a jogar</span>
       </div>
       <div class="nav-actions">
         <!-- Interactive Avatar Button in Navbar -->
@@ -67,20 +58,25 @@
   <!-- Floating Toasts -->
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="js/sfx.js?v=2"></script>
-  <script src="js/pixel-assets.js?v=2"></script>
-  <script src="js/misconceptions.js?v=2"></script>
-  <script src="js/pymini.js?v=2"></script>
-  <script src="js/questions.js?v=2"></script>
-  <script src="js/adapt.js?v=2"></script>
-  <script src="js/tpl/expr.js?v=2"></script>
-  <script src="js/tpl/flow.js?v=2"></script>
-  <script src="js/tpl/seq.js?v=2"></script>
-  <script src="js/tpl/colecoes.js?v=2"></script>
-  <script src="js/tpl/func.js?v=2"></script>
-  <script src="js/tpl/teoria.js?v=2"></script>
-  <script src="js/report.js?v=2"></script>
-  <script src="js/fx.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/sfx.js?v=3"></script>
+  <script src="js/pixel-assets.js?v=3"></script>
+  <script src="js/art.js?v=3"></script>
+  <script src="js/misconceptions.js?v=3"></script>
+  <script src="js/pymini.js?v=3"></script>
+  <script src="js/questions.js?v=3"></script>
+  <script src="js/adapt.js?v=3"></script>
+  <script src="js/tpl/expr.js?v=3"></script>
+  <script src="js/tpl/flow.js?v=3"></script>
+  <script src="js/tpl/seq.js?v=3"></script>
+  <script src="js/tpl/colecoes.js?v=3"></script>
+  <script src="js/tpl/func.js?v=3"></script>
+  <script src="js/tpl/teoria.js?v=3"></script>
+  <script src="js/tpl/fich.js?v=3"></script>
+  <script src="js/tpl/extra.js?v=3"></script>
+  <script src="js/tpl/missao.js?v=3"></script>
+  <script src="js/worlds.js?v=3"></script>
+  <script src="js/lessons.js?v=3"></script>
+  <script src="js/fx.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

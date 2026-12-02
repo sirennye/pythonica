@@ -134,6 +134,7 @@ var WORLDS = (function () {
   function conceptsOf(w) {
     var seen = {}, out = [];
     w.niveis.forEach(function (n) { n.picks.forEach(function (p) { if (!seen[p[1]]) { seen[p[1]] = 1; out.push(p[1]); } }); });
+    if (w.boss.missao) out.push('logs');
     return out;
   }
 

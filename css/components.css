@@ -230,65 +230,6 @@ kbd {
   background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, transparent 70%);
   pointer-events: none;
 }
-.exam-countdown-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
-  position: relative;
-}
-.ring-container {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 10px 0;
-}
-.ring-container svg {
-  transform: rotate(-90deg);
-  width: 100%;
-  height: 100%;
-}
-.ring-bg {
-  fill: none;
-  stroke: var(--surface3);
-  stroke-width: 8;
-}
-.ring-progress {
-  fill: none;
-  stroke: url(#ringGrad);
-  stroke-width: 8;
-  stroke-linecap: round;
-  stroke-dasharray: 339;
-  stroke-dashoffset: 60;
-  transition: stroke-dashoffset 1s ease;
-}
-.ring-content {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1;
-}
-.ring-days {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 38px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.ring-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-top: 2px;
-}
-
 /* Level & Stats Section */
 .lvl-card {
   display: grid;
@@ -1000,20 +941,6 @@ textarea:focus {
 .g2 { background: var(--gold) !important; color: #FFFFFF !important; }
 .g3 { background: var(--bad) !important; color: #FFFFFF !important; }
 
-/* Results Screen */
-.grade {
-  display: flex;
-  gap: 28px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.grade .big {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 84px;
-  font-weight: 800;
-  line-height: 0.9;
-}
-.grade .big small { font-size: 30px; color: var(--muted); }
 .brk {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1352,81 +1279,6 @@ textarea:focus {
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scalePop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-/* Results-screen trophy: bobbing cup over a stepped pedestal glow */
-.grade-trophy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-}
-.grade:has(> .grade-trophy) > .stack {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-.grade-trophy-art {
-  position: relative;
-  width: 144px;
-  height: 128px;
-  display: grid;
-  place-items: center;
-}
-/* Glow in hard-stop rings with slowly turning pixel rays */
-.grade-trophy-art::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--tier-hi) 42%, transparent) 0 28px, color-mix(in srgb, var(--tier) 24%, transparent) 28px 44px, color-mix(in srgb, var(--tier) 12%, transparent) 44px 58px, #0000 58px),
-    repeating-conic-gradient(from 0deg at 50% 46%, color-mix(in srgb, var(--tier) 18%, transparent) 0 12deg, #0000 12deg 30deg);
-  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0 64px, #0000 64px);
-  mask-image: radial-gradient(circle at 50% 46%, #000 0 64px, #0000 64px);
-  transform-origin: 50% 46%;
-  animation: trophyRays 6s steps(12, end) infinite;
-}
-/* Floor shadow that shrinks while the cup is lifted */
-.grade-trophy-art::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  width: 72px;
-  height: 8px;
-  margin-left: -36px;
-  background:
-    linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.22)) 8px 0 / calc(100% - 16px) 4px no-repeat,
-    linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.22)) 0 4px / 100% 4px no-repeat;
-  animation: trophyShadow 1.2s steps(1, end) infinite;
-}
-.grade-trophy-art svg {
-  position: relative;
-  z-index: 1;
-  width: 96px;
-  height: 96px;
-  image-rendering: pixelated;
-  animation: trophyBob 1.2s steps(1, end) infinite;
-}
-.grade-trophy-label {
-  font-family: 'Press Start 2P', ui-monospace, monospace;
-  font-size: 8px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  padding: 6px 10px;
-  color: #1C1626;
-  background: var(--tier);
-  box-shadow:
-    0 -2px 0 0 var(--tier-lo),
-    0 2px 0 0 var(--tier-lo),
-    -2px 0 0 0 var(--tier-lo),
-    2px 0 0 0 var(--tier-lo),
-    0 6px 0 0 color-mix(in srgb, var(--tier-lo) 50%, transparent),
-    inset 0 2px 0 0 color-mix(in srgb, var(--tier-hi) 70%, transparent);
-}
-.grade-trophy.tier-gold .grade-trophy-label { background: #FBBF24; }
-.grade-trophy.tier-silver .grade-trophy-label { background: #CBD5E1; }
-.grade-trophy.tier-bronze .grade-trophy-label { background: #FB923C; }
 @keyframes trophyBob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
@@ -1440,19 +1292,7 @@ textarea:focus {
   to { transform: rotate(30deg); }
 }
 
-/* Simulado em curso (página inicial) */
-.sim-resume {
-  display: flex;
-  align-items: center;
-  gap: 16px 24px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-  border: 2px solid color-mix(in srgb, var(--primary) 45%, var(--line));
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 35%, transparent), var(--shadow);
-}
-.sim-resume b { font-size: 15px; }
-
-/* Relatório cumulativo */
+/* Progresso: conceitos a treinar */
 .rep-note { font-size: 14px; margin-top: 12px; }
 .rep-sub { font-size: 16px; line-height: 1.6; margin: 0 0 12px; }
 .rep-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1516,54 +1356,6 @@ p.rep-bad { color: var(--bad); }
   color: var(--ink2);
 }
 
-.rep-hist { display: flex; gap: 8px; align-items: flex-end; min-height: 140px; overflow-x: auto; }
-.rep-bar {
-  flex: 1;
-  min-width: 26px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.rep-bar .mono { color: var(--ink); font-weight: 700; }
-.rep-bar i { display: block; width: 100%; max-width: 38px; border-radius: 4px 4px 0 0; }
-.rep-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-
-.rep-table-wrap { padding: 8px 12px; overflow-x: auto; }
-.rep-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.rep-table th, .rep-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.rep-table thead th { font-size: 12.5px; font-weight: 800; color: var(--muted); }
-.rep-table tbody th { font-weight: 700; }
-.rep-table tr:last-child th, .rep-table tr:last-child td { border-bottom: 0; }
-.rep-table td.mono { white-space: nowrap; }
-
-.rep-phases { display: flex; flex-direction: column; gap: 12px; }
-.rep-phase { padding: 0; }
-.rep-phase > summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 18px 22px;
-  cursor: pointer;
-  list-style: none;
-}
-.rep-phase > summary::-webkit-details-marker { display: none; }
-.rep-phase > summary::before {
-  content: '';
-  flex-shrink: 0;
-  width: 6px;
-  height: 10px;
-  background: var(--primary);
-  clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
-}
-.rep-phase[open] > summary::before { rotate: 90deg; }
-.rep-phase > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: var(--radius-lg); }
-.rep-phase-n { font-family: 'Press Start 2P', ui-monospace, monospace; font-size: 8px; line-height: 2; }
-.rep-phase-body { display: flex; flex-direction: column; gap: 14px; padding: 0 22px 22px; }
-.rep-phase-brk { font-size: 14px; }
 
 @media (max-width: 768px) {
   .hero-grid { grid-template-columns: 1fr; }
@@ -1574,13 +1366,7 @@ p.rep-bad { color: var(--bad); }
   .mascot-banner .mascot-action-btn { grid-column: 1 / -1; justify-content: center; }
   .qprompt { font-size: 20px; }
   .code { font-size: 14px; }
-  .grade .big { font-size: 64px; }
-  .grade-trophy { margin: 0 auto; }
   .rep-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rep-cols { grid-template-columns: 1fr; }
-  .rep-phase > summary, .rep-phase-body { padding-left: 16px; padding-right: 16px; }
-  .rep-table { font-size: 13.5px; }
-  .rep-table th, .rep-table td { padding: 8px 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::after, ::before { animation: none !important; transition: none !important; }
