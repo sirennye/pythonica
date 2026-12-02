@@ -197,3 +197,12 @@
   }
   [data-theme="dark"] .bg-meteor { display: none; }
 }
+
+/* ===== Vidro calmo: o cenário fica atrás, sem piscar, para não competir com o texto ===== */
+.bg-far, .bg-near { opacity: 0.5; }
+[data-theme="dark"] .bg-far { opacity: 0.7; animation: bgDriftStarFar 240s steps(96) infinite; }
+[data-theme="dark"] .bg-far::after { animation: none; opacity: 0.5; }
+[data-theme="dark"] .bg-near { opacity: 0.7; animation: bgDriftStarNear 192s steps(128) infinite; }
+[data-theme="dark"] .bg-meteor { display: none; }
+[data-theme="dark"] .bg-horizon::after { animation: none; }
+.bg-horizon { opacity: 0.6; }

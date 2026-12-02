@@ -14,7 +14,7 @@
     [2200, 'Lenda Pythonica']
   ];
   var YES = ['Brilhante!', 'Exato!', 'Excelente raciocínio.', 'Acertaste em cheio!', 'Muito bem!'];
-  var NO = ['Ainda não.', 'Quase lá!', 'Cuidado com a armadilha.', 'Revê o passo a passo.'];
+  var NO = ['Ainda não.', 'Quase lá!', 'Cuidado com a armadilha.', 'Vamos ver porquê.'];
   var MOTIVATIONS = [
     'Na dúvida, traça o programa numa tabela de variáveis!',
     'Um nível por dia e o mapa fica todo dourado.',
@@ -223,12 +223,20 @@
     vinte5: 'gold', missao: 'gold', estrelas: 'gold'
   };
   function tierOf(id) { return BADGE_TIER[id] || 'gold'; }
+  // After a wrong or partial answer, trophies and rank-ups wait until the student moves on:
+  // the explanation stays readable and a mistake is never greeted with fireworks.
+  var heldCelebrations = [], holdCelebrations = false;
+  function celebrate(o) { if (holdCelebrations) heldCelebrations.push(o); else FX.celebrate(o); }
+  function releaseCelebrations() {
+    var held = heldCelebrations; heldCelebrations = [];
+    held.forEach(function (o) { FX.celebrate(o); });
+  }
   function checkBadges() {
     BADGES.forEach(function (b) {
       if (!S.badges[b[0]] && b[3]()) {
         S.badges[b[0]] = today();
         var tier = tierOf(b[0]);
-        FX.celebrate({ kind: 'trophy', title: b[1], subtitle: b[2], tier: tier, iconHTML: PIXEL_ASSETS.renderTrophy(tier, 96), sound: SFX.achievement });
+        celebrate({ kind: 'trophy', title: b[1], subtitle: b[2], tier: tier, iconHTML: PIXEL_ASSETS.renderTrophy(tier, 96), sound: SFX.achievement });
       }
     });
   }
@@ -259,7 +267,7 @@
     });
     var after = level(S.xp);
     if (after > before) {
-      FX.celebrate({ kind: 'level', title: 'Nível ' + (after + 1), subtitle: LEVELS[after][1], iconHTML: PIXEL_ASSETS.renderLevelIcon(after, 80), sound: SFX.levelUp });
+      celebrate({ kind: 'level', title: 'Novo título', subtitle: LEVELS[after][1], iconHTML: PIXEL_ASSETS.renderLevelIcon(after, 80), sound: SFX.levelUp });
       updateNavAvatar();
     }
   }
@@ -270,6 +278,7 @@
   }
   // val: 1 right, 0.5 partial (self-graded), 0 wrong
   function record(q, val) {
+    holdCelebrations = val < 1;
     touchDay();
     bump(S.cat, q.cat, val);
     if (MISC.concept(q.concept)) bump(S.cc, q.concept, val);
@@ -304,6 +313,7 @@
     }
     if (V.run) runAnswer(val);
     checkBadges();
+    holdCelebrations = false;
     save();
   }
   // Hearts, boss damage and mistakes of the level or boss in progress
@@ -335,110 +345,107 @@
   }
 
   // ---------- Home: the world map ----------
+  // Order: who is playing (one compact strip), what to do next, then the map itself.
   function renderHome() {
     var lv = level(S.xp), cur = LEVELS[lv][0], nxt = LEVELS[lv + 1] ? LEVELS[lv + 1][0] : null;
     var pct = nxt ? Math.round((S.xp - cur) / (nxt - cur) * 100) : 100;
-    var acc = S.total ? Math.round(S.right / S.total * 100) + '%' : '–';
-    var step = nextStep(), h = '';
+    var run = S.day.last === today() || S.day.last === yesterday() ? S.day.run : 0;
+    var step = nextStep(), started = S.total > 0, h = '';
 
-    h += '<div class="mascot-banner">';
-    h += '<div class="mascot-art-wrap" data-act="open-customizer" title="Clica para personalizar"><div class="pixel-avatar-svg">' + PIXEL_ASSETS.renderPixelAvatar(S.avatar, 60) + '</div></div>';
-    h += '<div class="mascot-speech"><div class="speech-bubble">' + esc(GEN.pick(MOTIVATIONS)) + '</div>';
-    h += '<div class="row" style="margin-top:6px;gap:8px;"><span class="pixel-level-badge">' + PIXEL_ASSETS.renderLevelIcon(lv, 20) + ' <span>Nível ' + (lv + 1) + ' · ' + esc(LEVELS[lv][1]) + '</span></span></div></div>';
-    h += '<button class="mascot-action-btn" data-act="open-customizer">' + icon('pencil') + ' Personalizar Mascote</button>';
-    h += '</div>';
+    // Player strip: the mascot (opens the customizer), its tip, the title and the XP to the next one
+    h += '<section class="player card" aria-label="A tua personagem">';
+    h += '<button class="player-avatar" data-act="open-customizer" aria-label="Personalizar a mascote"><span class="pixel-avatar-svg">' + PIXEL_ASSETS.renderPixelAvatar(S.avatar, 56) + '</span></button>';
+    h += '<div class="player-main"><p class="speech-bubble">' + esc(GEN.pick(MOTIVATIONS)) + '</p>';
+    h += '<div class="player-rank"><span class="player-title">' + PIXEL_ASSETS.renderLevelIcon(lv, 20) + ' <b>' + esc(LEVELS[lv][1]) + '</b></span>';
+    h += '<div class="bar" role="progressbar" aria-label="XP até ao próximo título" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div>';
+    h += '<span class="player-xp">' + (nxt ? S.xp + ' / ' + nxt + ' XP' : S.xp + ' XP · título máximo') + '</span>';
+    if (run > 1) h += '<span class="player-run">' + icon('aura_flame') + ' ' + run + ' dias seguidos</span>';
+    h += '</div></div></section>';
 
-    // Hero: continue the adventure
-    h += '<div class="hero-grid">';
-    h += '<section class="card hero-main"><div class="stack" style="gap:14px">';
-    h += '<span class="eyebrow" style="color:var(--primary);display:inline-flex;align-items:center;gap:6px;">' + icon('star') + 'Aventura em Python</span>';
-    h += '<h1>Pythonica</h1>';
-    h += '<p class="muted" style="font-size:16px;">Atravessa 7 mundos, resolve os níveis com 3 corações e derrota os bosses. Cada pergunta é gerada na hora e verificada por um mini-interpretador de Python.</p>';
-    h += '</div><div class="row" style="margin-top:18px;gap:12px;">';
+    // What to do next
+    h += '<section class="hero"><h1>Pythonica</h1>';
+    h += '<p class="hero-lede">Atravessa 7 mundos de Python. Cada nível tem 3 corações; no fim de cada mundo espera-te um boss.</p>';
+    h += '<div class="row hero-actions">';
     if (step) {
-      var lab = step.kind === 'level' ? 'Continuar: ' + esc(WORLDS.level(step.id).nome) : 'Enfrentar o boss: ' + esc(step.w.boss.nome);
+      var verb = started ? 'Continuar' : 'Começar';
+      var lab = step.kind === 'level' ? verb + ': ' + esc(WORLDS.level(step.id).nome) : 'Enfrentar ' + esc(step.w.boss.nome);
       h += '<button class="btn primary" data-act="' + (step.kind === 'level' ? 'level' : 'boss') + '" data-id="' + step.id + '">' + lab + ' ' + icon('arrow_right') + '</button>';
     } else {
       h += '<button class="btn primary" data-act="mix">Treino rápido ' + icon('arrow_right') + '</button>';
     }
-    h += '<button class="btn ghost" data-act="train">Treino livre</button>';
     h += '</div></section>';
 
-    h += '<section class="card hero-side">';
-    h += '<span class="eyebrow" style="display:inline-flex;align-items:center;gap:6px;">' + GAME_ART.icon('map', 16) + 'A tua jornada</span>';
-    h += '<div class="journey"><div class="journey-big">' + GAME_ART.icon('star', 28) + '<b>' + totalStars() + '</b><span>/ ' + maxStars() + '</span></div>';
-    h += '<div class="journey-bosses">' + WORLDS.LIST.map(function (w) { return '<span title="' + esc(w.boss.nome) + (S.boss[w.id] ? ' (vencido)' : '') + '">' + GAME_ART.boss(w.sprite, 26, { dim: !S.boss[w.id] }) + '</span>'; }).join('') + '</div>';
-    h += '<span class="muted" style="font-size:13px;">' + plural(bossesBeaten(), 'boss vencido', 'bosses vencidos') + ' de ' + WORLDS.LIST.length + '</span></div>';
-    h += '</section></div>';
-
-    // XP rank
-    h += '<section class="card lvl-card" aria-label="Nível"><div class="stack" style="gap:10px">';
-    h += '<div class="row" style="justify-content:space-between"><div style="display:flex;align-items:center;gap:12px;">';
-    h += '<div class="pixel-level-icon">' + PIXEL_ASSETS.renderLevelIcon(lv, 36) + '</div>';
-    h += '<div><span class="eyebrow">Nível ' + (lv + 1) + ' de ' + LEVELS.length + '</span><h2>' + esc(LEVELS[lv][1]) + '</h2></div></div>';
-    h += '<span class="mono" style="font-size:14.5px;font-weight:700;color:var(--primary);background:var(--surface2);padding:4px 10px;border-radius:var(--radius-full);">' + S.xp + (nxt ? ' / ' + nxt : '') + ' XP</span></div>';
-    h += '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div>';
-    h += (nxt ? '<span class="muted" style="font-size:13px">Próximo título: ' + esc(LEVELS[lv + 1][1]) + ' (' + (nxt - S.xp) + ' XP em falta)</span>' : '<span class="muted" style="font-size:13px">Título máximo conquistado!</span>');
-    h += '</div><div class="stats">';
-    h += '<div class="stat"><b>' + icon('aura_flame') + ' ' + (S.day.last === today() || S.day.last === yesterday() ? S.day.run : 0) + '</b><span>dias seguidos</span></div>';
-    h += '<div class="stat"><b>' + icon('target') + ' ' + acc + '</b><span>precisão</span></div>';
-    h += '<div class="stat"><b>' + icon('lightning') + ' ' + S.maxStreak + '</b><span>melhor sequência</span></div>';
-    h += '</div></section>';
-
-    // Map
-    h += '<section class="sec"><h2>Mapa dos Mundos</h2><div class="worlds">';
-    WORLDS.LIST.forEach(function (w) { h += worldHTML(w); });
-    h += '</div></section>';
-
-    // Other modes
-    h += '<section class="sec"><h2>Fora do Mapa</h2><div class="modes">';
-    h += modeCard('train', 'lightning', 'Sem corações', 'Treino Livre', 'Escolhe um tema e treina sem limites, com explicações e bónus de combo.');
-    h += modeCard('mix', 'dice', 'Tudo misturado', 'Treino Rápido', 'Perguntas de todos os temas, umas atrás das outras.');
-    h += modeCard('erros', 'target', S.errs.length + ' guardado' + (S.errs.length === 1 ? '' : 's'), 'Rever Erros', S.errs.length ? 'Volta às perguntas falhadas. Cada resposta certa tira-a da lista.' : 'Sem erros pendentes. Os que falhares ficam guardados aqui.', !S.errs.length);
-    h += modeCard('book', null, Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lidas', 'Livro de Feitiços', 'As mini-lições de cada conceito: a ideia, um exemplo e a armadilha mais comum.', false, GAME_ART.icon('book', 24));
-    h += modeCard('progress', 'medal', S.total + ' respostas', 'Progresso', 'A tua mestria em cada conceito e os que precisam de mais treino.');
-    h += '</div></section>';
-
-    // Achievements
-    var got = BADGES.filter(function (b) { return S.badges[b[0]]; }).length;
-    h += '<section class="sec"><div class="row" style="justify-content:space-between"><h2>Conquistas</h2><span class="muted" style="font-weight:700;">' + got + ' de ' + BADGES.length + ' desbloqueadas</span></div><div class="badges">';
-    BADGES.forEach(function (b) {
-      var on = !!S.badges[b[0]];
-      h += '<div class="badge' + (on ? ' on tier-' + tierOf(b[0]) : '') + '"><span class="medal" aria-hidden="true">' + (on ? PIXEL_ASSETS.renderTrophy(tierOf(b[0]), 48) : icon('lock', 32)) + '</span>';
-      h += '<div><b>' + esc(b[1]) + '</b><span>' + esc(b[2]) + '</span></div></div>';
+    // The map: open worlds as trails, the next locked world as a teaser, the rest folded into one line
+    h += '<section class="sec map"><div class="map-head"><h2>Mapa dos Mundos</h2><span class="map-total">' + GAME_ART.icon('star', 16) + ' ' + totalStars() + ' / ' + maxStars() + '</span></div><div class="worlds">';
+    var later = [], teased = false;
+    WORLDS.LIST.forEach(function (w) {
+      if (worldUnlocked(w)) h += worldHTML(w);
+      else if (!teased) { h += teaserHTML(w); teased = true; }
+      else later.push(w);
     });
+    if (later.length) {
+      h += '<p class="worlds-later">' + later.map(function (w) { return '<span title="' + esc(w.nome) + '">' + GAME_ART.boss(w.sprite, 28, { dim: true }) + '</span>'; }).join('');
+      h += '<span>Mais ' + plural(later.length, 'mundo', 'mundos') + ' por descobrir: ' + later.map(function (w) { return esc(w.nome); }).join(', ') + '.</span></p>';
+    }
     h += '</div></section>';
+
+    // Off the map: a plain list, no cards
+    h += '<section class="sec"><h2>Fora do Mapa</h2><div class="outs">';
+    h += outRow('train', icon('lightning', 20), 'Treino livre', 'Escolhe um tema e treina sem corações.');
+    h += outRow('mix', icon('dice', 20), 'Treino rápido', 'Perguntas de todos os temas, umas atrás das outras.');
+    h += outRow('erros', icon('target', 20), 'Rever erros', S.errs.length ? plural(S.errs.length, 'pergunta guardada', 'perguntas guardadas') + '. Cada acerto tira uma da lista.' : 'Sem erros pendentes. Os que falhares ficam aqui.', !S.errs.length);
+    h += outRow('book', GAME_ART.icon('book', 20), 'Livro de Feitiços', Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lições lidas.');
+    h += outRow('progress', icon('medal', 20), 'Progresso', S.total ? S.total + ' respostas · ' + Math.round(S.right / S.total * 100) + '% certas.' : 'A tua mestria em cada conceito.');
+    h += '</div></section>';
+
+    // Achievements: the ones earned, then the rest folded away
+    var got = BADGES.filter(function (b) { return S.badges[b[0]]; }), todo = BADGES.filter(function (b) { return !S.badges[b[0]]; });
+    h += '<section class="sec"><div class="map-head"><h2>Conquistas</h2><span class="muted">' + got.length + ' de ' + BADGES.length + '</span></div>';
+    if (got.length) h += '<div class="badges">' + got.map(badgeHTML).join('') + '</div>';
+    else h += '<p class="muted">Ainda nenhuma. A primeira chega com a primeira resposta.</p>';
+    if (todo.length) h += '<details class="badges-todo"><summary>Ver as ' + todo.length + ' por desbloquear</summary><div class="badges">' + todo.map(badgeHTML).join('') + '</div></details>';
+    h += '</section>';
 
     h += '<footer class="foot"><span>Progresso gravado localmente no teu navegador.</span>';
     h += '<button class="linkbtn' + (V.confirmReset ? ' warn' : '') + '" data-act="reset">' + (V.confirmReset ? 'Tens a certeza? Clica outra vez para apagar todo o progresso' : 'Repor progresso') + '</button></footer>';
     return h;
   }
-  function modeCard(act, ic, eyebrow, title, text, disabled, iconHTML) {
-    return '<button class="mode" data-act="' + act + '"' + (disabled ? ' aria-disabled="true"' : '') + '><div class="mode-icon-top">' + (iconHTML || icon(ic, 24)) + '</div>' +
-      '<span class="eyebrow">' + esc(eyebrow) + '</span><h3>' + esc(title) + '</h3><p class="muted">' + esc(text) + '</p></button>';
+  function badgeHTML(b) {
+    var on = !!S.badges[b[0]];
+    return '<div class="badge' + (on ? ' on tier-' + tierOf(b[0]) : '') + '"><span class="medal" aria-hidden="true">' + (on ? PIXEL_ASSETS.renderTrophy(tierOf(b[0]), 48) : icon('lock', 32)) + '</span>' +
+      '<div><b>' + esc(b[1]) + '</b><span>' + esc(b[2]) + '</span></div></div>';
   }
+  function outRow(act, iconHTML, title, text, disabled) {
+    return '<button class="out" data-act="' + act + '"' + (disabled ? ' aria-disabled="true"' : '') + '><span class="out-icon">' + iconHTML + '</span>' +
+      '<span class="out-text"><b>' + esc(title) + '</b><span>' + esc(text) + '</span></span>' + icon('arrow_right') + '</button>';
+  }
+  function teaserHTML(w) {
+    var h = '<section class="world card locked world-teaser" style="--wc:' + w.cor + '">';
+    h += '<header class="world-head"><span class="world-boss-art">' + GAME_ART.boss(w.sprite, 44, { dim: true }) + '</span>';
+    h += '<div class="world-title"><h3>' + esc(w.nome) + '</h3><p class="muted">' + esc(w.desc) + '</p></div></header>';
+    h += '<p class="world-lock">' + icon('lock', 16) + ' Vence ' + esc(WORLDS.LIST[w.index - 1].boss.nome) + ' para entrares neste mundo.</p>';
+    return h + '</section>';
+  }
+  // A world is a trail: levels in a line joined by a path, the boss waiting at the end
   function worldHTML(w) {
-    var open = worldUnlocked(w), ws = worldStars(w), max = 3 * w.niveis.length, h = '';
-    h += '<section class="world card' + (open ? '' : ' locked') + '" style="--wc:' + w.cor + '">';
-    h += '<header class="world-head"><span class="world-boss-art">' + GAME_ART.boss(w.sprite, 44, { dim: !open }) + '</span>';
-    h += '<div class="world-title"><span class="eyebrow">Mundo ' + (w.index + 1) + '</span><h3>' + esc(w.nome) + '</h3><p class="muted">' + esc(w.desc) + '</p></div>';
+    var ws = worldStars(w), max = 3 * w.niveis.length, h = '';
+    h += '<section class="world card" style="--wc:' + w.cor + '">';
+    h += '<header class="world-head"><span class="world-boss-art">' + GAME_ART.boss(w.sprite, 44) + '</span>';
+    h += '<div class="world-title"><h3>' + esc(w.nome) + '</h3><p class="muted">' + esc(w.desc) + '</p></div>';
     h += '<span class="world-stars">' + GAME_ART.icon('star', 16) + ' ' + ws + '/' + max + '</span></header>';
-    if (!open) {
-      h += '<p class="world-lock">' + icon('lock', 16) + ' Vence ' + esc(WORLDS.LIST[w.index - 1].boss.nome) + ' para entrares neste mundo.</p>';
-      return h + '</section>';
-    }
-    h += '<ol class="path">';
+    h += '<ol class="trail">';
     w.niveis.forEach(function (n) {
       var un = levelUnlocked(n), st = stars(n.id);
-      h += '<li><button class="node' + (st ? ' done' : un ? ' open' : ' closed') + '" data-act="level" data-id="' + n.id + '"' + (un ? '' : ' aria-disabled="true"') + ' title="' + esc(n.nome) + '">';
-      h += '<span class="node-n">' + (un ? n.index + 1 : icon('lock', 14)) + '</span>';
-      h += '<span class="node-name">' + esc(n.nome) + '</span>';
-      h += '<span class="node-stars" aria-label="' + st + ' de 3 estrelas">' + GAME_ART.stars(st, 11) + '</span></button></li>';
+      var state = st ? 'done' : un ? 'open' : 'closed';
+      h += '<li class="' + state + '"><button class="node ' + state + '" data-act="level" data-id="' + n.id + '"' + (un ? '' : ' aria-disabled="true"') + ' aria-label="Nível ' + (n.index + 1) + ': ' + esc(n.nome) + (un ? ', ' + st + ' de 3 estrelas' : ', bloqueado') + '">';
+      h += '<span class="node-n" aria-hidden="true">' + (un ? n.index + 1 : icon('lock', 14)) + '</span>';
+      h += '<span class="node-name" aria-hidden="true">' + esc(n.nome) + '</span>';
+      h += '<span class="node-stars" aria-hidden="true">' + GAME_ART.stars(st, 11) + '</span></button></li>';
     });
-    var bu = bossUnlocked(w), beat = !!S.boss[w.id];
-    h += '<li><button class="node boss' + (beat ? ' done' : bu ? ' open' : ' closed') + '" data-act="boss" data-id="' + w.id + '"' + (bu ? '' : ' aria-disabled="true"') + ' title="' + esc(w.boss.nome) + '">';
-    h += '<span class="node-boss-art">' + GAME_ART.boss(w.sprite, 36, { dim: !bu }) + '</span><span class="node-name">' + esc(w.boss.nome) + '</span>';
-    h += '<span class="node-stars">' + (beat ? 'Vencido' : bu ? 'Desafiar!' : 'Fecha os níveis') + '</span></button></li>';
+    var bu = bossUnlocked(w), beat = !!S.boss[w.id], bstate = beat ? 'done' : bu ? 'open' : 'closed';
+    h += '<li class="' + bstate + ' boss-stop"><button class="node boss ' + bstate + '" data-act="boss" data-id="' + w.id + '"' + (bu ? '' : ' aria-disabled="true"') + ' aria-label="Boss: ' + esc(w.boss.nome) + (beat ? ', vencido' : bu ? ', pronto para lutar' : ', abre quando todos os níveis tiverem estrelas') + '">';
+    h += '<span class="node-boss-art" aria-hidden="true">' + GAME_ART.boss(w.sprite, 40, { dim: !bu }) + '</span><span class="node-name" aria-hidden="true">' + esc(w.boss.nome) + '</span>';
+    h += '<span class="node-stars" aria-hidden="true">' + (beat ? 'Vencido' : bu ? 'Desafiar!' : 'Fecha os níveis') + '</span></button></li>';
     h += '</ol></section>';
     return h;
   }
@@ -471,16 +478,16 @@
   function renderLesson() {
     var n = WORLDS.level(V.lessonFor), w = WORLDS.world(n.world);
     var h = backBar();
-    h += '<div class="stack" style="gap:8px;margin-top:16px;"><span class="eyebrow" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Nível ' + (n.index + 1) + '</span><h1>' + esc(n.nome) + '</h1>';
+    h += '<div class="stack page-head"><h1>' + esc(n.nome) + '</h1><p class="page-meta" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Nível ' + (n.index + 1) + '</p>';
     h += '<p class="muted">Antes de começar, lê o feitiço deste nível. Fica guardado no Livro de Feitiços.</p></div>';
     levelConcepts(n).forEach(function (id) { h += '<section class="card" style="margin-top:16px;">' + lessonHTML(id) + '</section>'; });
     h += '<div class="row" style="margin-top:20px;"><button class="btn primary" data-act="begin" data-id="' + n.id + '">Começar o nível ' + icon('arrow_right') + '</button>';
-    h += '<span class="hint">' + Q_PER_LEVEL + ' perguntas · ' + HEARTS + ' corações</span></div>';
+    h += '<span class="hint">' + Q_PER_LEVEL + ' perguntas · ' + HEARTS + ' corações · as primeiras são de escolha</span></div>';
     return h;
   }
   function renderBook() {
     var h = backBar();
-    h += '<div class="stack" style="gap:8px;margin-top:16px;"><span class="eyebrow" style="color:var(--primary);">' + GAME_ART.icon('book', 16) + ' Livro de Feitiços</span><h1>As lições de cada conceito</h1>';
+    h += '<div class="stack page-head"><h1>Livro de Feitiços</h1>';
     h += '<p class="muted">Cada mundo desbloqueia as suas lições. Abre uma para rever a ideia, o exemplo e a armadilha.</p></div>';
     WORLDS.LIST.forEach(function (w) {
       var open = worldUnlocked(w);
@@ -503,19 +510,45 @@
     h += '<div class="customizer-header"><div><span class="eyebrow" style="color:var(--primary);">Livro de Feitiços</span></div>';
     h += '<button class="icon-btn" data-act="close-modal" title="Fechar">' + icon('close') + '</button></div>';
     h += lessonHTML(id) + '</div></div>';
-    modalContainer.innerHTML = h;
+    openModal(h, '[data-act="close-modal"]');
+  }
+  // Modals: focus moves in, Tab stays inside, and focus returns to what opened it
+  var modalOpener = null;
+  function openModal(html, firstSel) {
+    if (!modalContainer.innerHTML) modalOpener = document.activeElement;
+    modalContainer.innerHTML = html;
     var overlay = document.getElementById('modalOverlay');
     overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeModal(); });
-    var btn = modalContainer.querySelector('[data-act="close-modal"]');
-    if (btn) btn.focus();
+    var first = modalContainer.querySelector(firstSel);
+    if (first) first.focus();
   }
-  function closeModal() { V.showCustomizer = false; V.tempAvatar = null; modalContainer.innerHTML = ''; }
+  function closeModal() {
+    var had = !!modalContainer.innerHTML;
+    V.showCustomizer = false; V.tempAvatar = null; modalContainer.innerHTML = '';
+    if (had && modalOpener && document.body.contains(modalOpener)) modalOpener.focus({ preventScroll: true });
+    modalOpener = null;
+  }
+  modalContainer.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      var f = Array.prototype.filter.call(modalContainer.querySelectorAll('button, [href], input, textarea, select, [tabindex]'), function (el) {
+        return !el.disabled && el.getAttribute('tabindex') !== '-1' && el.offsetParent !== null;
+      });
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.getAttribute('role') === 'tab') {
+      var tabs = Array.prototype.slice.call(modalContainer.querySelectorAll('[role="tab"]')), j = tabs.indexOf(e.target);
+      var nx = tabs[(j + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      e.preventDefault(); V.customizerTab = nx.getAttribute('data-tab'); updateCustomizerLiveUI(); nx.focus();
+    }
+  });
 
   // ---------- Free training and progress ----------
   function renderTrain() {
     var h = backBar();
-    h += '<div class="stack" style="gap:8px;margin-top:16px;"><span class="eyebrow" style="color:var(--primary);">Treino Livre</span><h1>Escolhe um tema</h1>';
-    h += '<p class="muted">Sem corações nem estrelas: perguntas infinitas, com explicação passo a passo e bónus de combo.</p></div>';
+    h += '<div class="stack page-head"><h1>Treino livre</h1>';
+    h += '<p class="muted">Escolhe um tema. Sem corações nem estrelas: perguntas sem fim, cada uma com a explicação e bónus de combo.</p></div>';
     WORLDS.LIST.forEach(function (w) {
       var cats = [];
       w.niveis.forEach(function (n) { n.picks.forEach(function (p) { if (cats.indexOf(p[0]) < 0 && WORLDS.worldOfCat(p[0]) === w) cats.push(p[0]); }); });
@@ -535,7 +568,7 @@
   function renderProgress() {
     var h = backBar();
     var acc = S.total ? Math.round(S.right / S.total * 100) + '%' : '–';
-    h += '<div class="stack" style="gap:8px;margin-top:16px;"><span class="eyebrow" style="color:var(--primary);">Progresso</span><h1>O teu progresso</h1>';
+    h += '<div class="stack page-head"><h1>O teu progresso</h1>';
     h += '<p class="muted">A mestria de cada conceito conta as tuas últimas 10 respostas a esse conceito, em qualquer modo.</p></div>';
     h += '<section class="card" style="margin-top:20px;"><div class="stats rep-stats">';
     h += '<div class="stat"><b>' + S.total + '</b><span>respostas</span></div>';
@@ -579,7 +612,8 @@
   // ---------- Question screens ----------
   function topBar() {
     var q = V.q, c = catOf(q.cat), r = V.run, h = '<div class="qtop">';
-    h += '<button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">' + icon('arrow_left') + ' ' + (r ? 'Sair' : 'Voltar') + '</button>';
+    if (r && V.confirmExit) h += '<button class="btn ghost warn" data-act="home" style="min-height:40px;padding:8px 16px;">' + icon('arrow_left') + ' Sair e perder esta ronda?</button>';
+    else h += '<button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">' + icon('arrow_left') + ' ' + (r ? 'Sair' : 'Voltar') + '</button>';
     h += '<div class="row" style="align-items:center;">';
     if (r) {
       h += '<span class="hearts' + (r.lostHeart && V.done ? ' lost' : '') + '" aria-label="' + plural(r.hearts, 'coração', 'corações') + '">' + GAME_ART.hearts(r.hearts, HEARTS, 20) + '</span>';
@@ -591,7 +625,8 @@
     }
     h += '</div></div>';
     if (r && r.type === 'level') {
-      h += '<div class="level-dots" aria-hidden="true">';
+      var okN = r.marks.filter(Boolean).length, answered = r.i + (V.done ? 1 : 0);
+      h += '<div class="level-dots" role="img" aria-label="Pergunta ' + Math.min(r.i + 1, Q_PER_LEVEL) + ' de ' + Q_PER_LEVEL + ': ' + plural(okN, 'certa', 'certas') + ', ' + plural(answered - okN, 'errada', 'erradas') + '">';
       for (var i = 0; i < Q_PER_LEVEL; i++) h += '<i class="' + (i < r.i || (i === r.i && V.done) ? (r.marks[i] ? 'ok' : 'no') : i === r.i ? 'cur' : '') + '"></i>';
       h += '</div>';
     }
@@ -599,12 +634,13 @@
     var w = WORLDS.worldOfCat(q.cat);
     h += '<div class="qhead"><span class="pill" style="--c:' + worldColor(q.cat) + '">' + (w ? esc(w.nome) : 'Mix') + '</span>';
     h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(r && r.type === 'level' ? WORLDS.level(r.lv).nome : c.nome) + '</span>';
-    if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad);border-color:rgba(239,68,68,0.2);">Revisão de Erro</span>';
-    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (−1 ' + GAME_ART.icon('star', 12) + ')') + '</button>';
+    if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad-ink);border-color:rgba(239,68,68,0.2);">Revisão de erro</span>';
+    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
     h += '</div>';
     if (r && r.hintOpen && !V.done) {
       var cc = MISC.concept(q.concept);
-      if (cc) h += '<div class="hint-box">' + GAME_ART.icon('bulb', 16) + ' <span>' + esc(cc.tip) + '</span></div>';
+      var said = r.hintMsg ? '<b>' + esc(r.hintMsg) + '</b> ' : '';
+      if (cc || said) h += '<div class="hint-box">' + GAME_ART.icon('bulb', 16) + ' <span>' + said + (cc ? esc(cc.tip) : '') + '</span></div>';
     }
     return h;
   }
@@ -644,8 +680,10 @@
       h += '<div class="opts" role="group" aria-label="Opções de resposta">';
       q.opts.forEach(function (o, i) {
         var cls = 'opt' + (mono ? ' mono' : '');
+        var gone = !V.done && (V.elim || []).indexOf(i) >= 0;
         if (V.done) cls += i === q.ans ? ' right' : i === V.pick ? ' wrong' : ' dim';
-        h += '<button class="' + cls + '" data-act="opt" data-i="' + i + '"' + (V.done ? ' aria-disabled="true"' : '') + '><span class="k">' + (i + 1) + '</span><span class="t">' + esc(o) + '</span></button>';
+        else if (gone) cls += ' gone';
+        h += '<button class="' + cls + '" data-act="opt" data-i="' + i + '"' + (V.done || gone ? ' aria-disabled="true"' : '') + (gone ? ' aria-label="Opção ' + (i + 1) + ' eliminada pela pista"' : '') + '><span class="k">' + (i + 1) + '</span><span class="t">' + esc(o) + '</span></button>';
       });
       h += '</div>';
       if (!V.done) h += '<span class="hint">Dica: responde com as teclas <kbd>1</kbd>–<kbd>' + q.opts.length + '</kbd> ou clicando na opção.</span>';
@@ -659,10 +697,10 @@
       if (q.code) h += codeHTML(q.code);
       if (q.kind === 'fill') h += '<div class="target"><span class="lbl">Resultado pretendido no ecrã</span><pre class="mono">' + esc(q.target) + '</pre></div>';
       var one = q.kind === 'fill' || q.format === 'count' || q.numeric;
-      var ph = q.kind === 'fill' ? 'Escreve a linha em falta (sem a indentação)' : q.format === 'count' ? 'Um número' : 'Escreve o que aparece no ecrã, linha a linha';
+      var ph = q.kind === 'fill' ? 'Escreve a linha em falta' : q.format === 'count' ? 'Um número' : 'Escreve o que aparece no ecrã, linha a linha';
       if (one) h += '<input id="answer" class="answer mono" autocomplete="off" spellcheck="false" placeholder="' + ph + '" value="' + esc(V.answer) + '"' + (V.done ? ' readonly' : '') + '>';
       else h += '<textarea id="answer" class="answer mono" rows="' + Math.min(8, Math.max(2, (q.answer || '').split('\n').length + 1)) + '" spellcheck="false" placeholder="' + ph + '"' + (V.done ? ' readonly' : '') + '>' + esc(V.answer) + '</textarea>';
-      if (!V.done) h += '<div class="row"><button class="btn primary" data-act="submit">Verificar</button><span class="hint">' + (one ? 'Prime <kbd>Enter</kbd> para verificar.' : 'Os espaços no fim das linhas não contam.') + '</span></div>';
+      if (!V.done) h += '<div class="row"><button class="btn primary" data-act="submit">Verificar</button><span class="hint">' + (q.kind === 'fill' ? 'Sem a indentação. Prime <kbd>Enter</kbd> para verificar.' : one ? 'Prime <kbd>Enter</kbd> para verificar.' : 'Os espaços no fim das linhas não contam.') + '</span></div>';
       else {
         var good = V.res && V.res.ok;
         h += '<div class="fb ' + (good ? 'good' : 'bad') + '" role="status">' + fbHead(good, 'Certo!', 'Ainda não');
@@ -726,14 +764,14 @@
     if (r.type === 'level') {
       var n = WORLDS.level(r.lv), won = r.hearts > 0;
       h += '<div class="end card' + (won ? ' won' : ' lost') + '" style="--wc:' + w.cor + '">';
-      h += '<span class="eyebrow" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Nível ' + (n.index + 1) + '</span><h1>' + esc(n.nome) + '</h1>';
+      h += '<h1>' + esc(n.nome) + '</h1><p class="page-meta" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Nível ' + (n.index + 1) + '</p>';
       if (won) {
         h += '<div class="end-stars">' + GAME_ART.stars(r.stars, 48) + '</div>';
         h += '<h2>' + (r.stars === 3 ? 'Perfeito!' : r.stars === 2 ? 'Muito bem!' : 'Nível passado!') + '</h2>';
         h += '<p class="muted">' + (Q_PER_LEVEL - r.errors) + ' de ' + Q_PER_LEVEL + ' certas' + (r.hints ? ' · ' + plural(r.hints, 'pista usada', 'pistas usadas') : '') + ' · +' + r.bonus + ' XP de bónus' + (r.best > r.stars ? ' · o teu recorde continua a ser ' + r.best + ' estrelas' : '') + '</p>';
         if (r.unlocked) h += '<p class="end-unlock">' + icon('star') + ' ' + esc(r.unlocked) + '</p>';
       } else {
-        h += '<div class="end-stars">' + GAME_ART.icon('skull', 48) + '</div><h2>Ficaste sem corações</h2>';
+        h += '<div class="end-stars">' + GAME_ART.icon('heart_off', 48) + '</div><h2>Ficaste sem corações</h2>';
         h += '<p class="muted">Não faz mal: revê a lição e tenta outra vez. As perguntas são novas em cada tentativa.</p>';
       }
       h += '<div class="row" style="gap:12px;justify-content:center;margin-top:18px;">';
@@ -745,7 +783,7 @@
     } else {
       var beat = r.hp <= 0;
       h += '<div class="end card' + (beat ? ' won' : ' lost') + '" style="--wc:' + w.cor + '">';
-      h += '<span class="eyebrow" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Boss</span><h1>' + esc(w.boss.nome) + '</h1>';
+      h += '<h1>' + esc(w.boss.nome) + '</h1><p class="page-meta" style="color:' + w.cor + ';">' + esc(w.nome) + ' · Boss</p>';
       h += '<div class="end-stars">' + GAME_ART.boss(w.sprite, 96, { dim: beat }) + '</div>';
       if (beat) {
         h += '<h2>' + (w.boss.missao ? 'Missão cumprida! Os registos estão limpos.' : 'Boss derrotado!') + '</h2>';
@@ -756,7 +794,7 @@
       h += '<div class="row" style="gap:12px;justify-content:center;margin-top:18px;">';
       var nx2 = nextStep();
       if (beat && nx2) h += '<button class="btn primary" data-act="' + (nx2.kind === 'level' ? 'level' : 'boss') + '" data-id="' + nx2.id + '">Continuar a aventura ' + icon('arrow_right') + '</button>';
-      if (!beat) h += '<button class="btn primary" data-act="boss" data-id="' + w.id + '">Desafiar outra vez</button>';
+      if (!beat) h += '<button class="btn primary" data-act="fight" data-id="' + w.id + '">Desafiar outra vez</button>';
       h += '<button class="btn ghost" data-act="home">Mapa</button></div></div>';
     }
     if (r.wrong.length) {
@@ -768,7 +806,9 @@
   }
   function wrongHTML(q) {
     var h = '<div class="rev"><p style="font-weight:700;font-size:16px;">' + esc(q.prompt) + '</p>';
+    if (q.files) h += filesHTML(q.files);
     if (q.code && q.kind !== 'order') h += codeHTML(q.code);
+    if (q.target !== undefined && (q.kind === 'fill' || !q.code)) h += '<div class="target"><span class="lbl">' + (q.kind === 'fill' ? 'Resultado pretendido no ecrã' : 'Resultado no ecrã') + '</span><pre class="mono">' + esc(q.target) + '</pre></div>';
     var ans = q.kind === 'mc' ? q.opts[q.ans] : q.kind === 'order' || q.kind === 'self' ? null : q.answer;
     if (ans !== null && ans !== undefined) h += '<div><div class="lbl">Resposta certa</div><div class="mono good" style="white-space:pre-wrap;">' + esc(ans) + '</div></div>';
     if (q.kind === 'order' || q.kind === 'self') h += '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
@@ -781,15 +821,37 @@
   function render() {
     var s = V.screen;
     app.innerHTML = s === 'home' ? renderHome() : s === 'lesson' ? renderLesson() : s === 'book' ? renderBook() : s === 'train' ? renderTrain() :
-      s === 'progress' ? renderProgress() : s === 'end' ? renderEnd() : renderQ();
+      s === 'progress' ? renderProgress() : s === 'end' ? renderEnd() : s === 'bossintro' ? renderBossIntro() : renderQ();
     updateNavAvatar();
+    if (s === 'home') Array.prototype.forEach.call(app.querySelectorAll('.trail'), function (t) {
+      var here = t.querySelector('.node.open') || t.querySelector('li.done:last-of-type .node');
+      if (here && t.scrollWidth > t.clientWidth) t.scrollLeft = here.parentNode.offsetLeft - (t.clientWidth - here.parentNode.offsetWidth) / 2;
+    });
+    if (s === 'bossintro') { var fb = app.querySelector('[data-act="fight"]'); if (fb) fb.focus({ preventScroll: true }); }
     var nb = document.getElementById('nextbtn');
-    if (nb) nb.focus({ preventScroll: true });
+    if (nb) { nb.focus({ preventScroll: true }); revealFeedback(nb); }
     else if (s === 'q' && !V.done) { var a = document.getElementById('answer'); if (a && !a.readOnly) a.focus({ preventScroll: true }); }
     var fx = pendingFx; pendingFx = [];
     fx.forEach(function (fn) { fn(); });
   }
-  function show(screen) { V.screen = screen; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  // After answering, bring the feedback and the next button into view when they landed below the fold
+  function revealFeedback(nb) {
+    var fb = app.querySelector('.fb');
+    if (!fb) return;
+    var vh = window.innerHeight, fr = fb.getBoundingClientRect(), nr = nb.getBoundingClientRect();
+    if (nr.bottom <= vh - 8 && fr.top >= 0) return;
+    var by = Math.min(fr.top - 16, nr.bottom - vh + 24);
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' });
+  }
+  function show(screen) {
+    V.screen = screen; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Screen readers hear the new screen: focus its heading unless render() already placed focus
+    if (!app.contains(document.activeElement)) {
+      var t = app.querySelector('h1, .qprompt');
+      if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
+    }
+  }
 
   // ---------- Question flow ----------
   function remember(q) {
@@ -806,9 +868,23 @@
     if (q) remember(q);
     return q;
   }
+  // The warm-up of every level asks to recognise (multiple choice, ordering), not to write:
+  // the first two questions everywhere, and the first three in the first world.
+  var GENTLE = ['mc', 'order'];
+  function gentleKinds(n, i) {
+    var warm = i < (WORLDS.world(n.world).index === 0 ? 3 : 2);
+    var ks = (n.kinds || KINDS).filter(function (k) { return GENTLE.indexOf(k) >= 0; });
+    return warm && ks.length ? ks : null;
+  }
   function questionForLevel(r) {
-    var n = WORLDS.level(r.lv), p = n.picks[(r.i + r.offset) % n.picks.length];
-    return build(p[0], { concept: p[1], level: RAMP[r.i], kinds: n.kinds || KINDS });
+    var n = WORLDS.level(r.lv), p = n.picks[(r.i + r.offset) % n.picks.length], kinds = n.kinds || KINDS;
+    var soft = gentleKinds(n, r.i);
+    if (soft) {
+      var q = GEN.make(p[0], { kinds: soft, legacy: true, avoid: { hashes: V.hashes }, concept: p[1], level: RAMP[r.i] });
+      // GEN.make drops the concept when no template has it in these formats: then use the level's usual formats
+      if (q && q.concept === p[1]) { remember(q); return q; }
+    }
+    return build(p[0], { concept: p[1], level: RAMP[r.i], kinds: kinds });
   }
   function questionForBoss(r) {
     var w = WORLDS.world(r.w);
@@ -827,9 +903,10 @@
     var p = GEN.pick(picks);
     return build(p[0], { concept: p[1], level: r.hp <= 3 ? 3 : GEN.pick([2, 3]) });
   }
-  function resetAnswer() { V.done = false; V.pick = null; V.order = []; V.selfOpen = false; V.grade = null; V.draft = ''; V.answer = ''; V.res = null; }
+  function resetAnswer() { V.elim = []; V.confirmExit = false; V.done = false; V.pick = null; V.order = []; V.selfOpen = false; V.grade = null; V.draft = ''; V.answer = ''; V.res = null; }
   function nextQ() {
     var r = V.run;
+    releaseCelebrations();
     if (r && V.done) {
       if (r.type === 'level') { r.i++; if (r.hearts <= 0 || r.i >= Q_PER_LEVEL) return finishRun(); }
       else if (r.hearts <= 0 || r.hp <= 0) return finishRun();
@@ -871,10 +948,31 @@
     V.run = { type: 'level', lv: id, i: 0, hearts: HEARTS, errors: 0, hints: 0, hintOpen: false, marks: [], wrong: [], offset: Math.floor(Math.random() * n.picks.length) };
     nextQ();
   }
-  function beginBoss(wid) {
+  // Before a fight the boss speaks and the stakes are on the table; the fight starts on "Lutar!"
+  function openBoss(wid) {
     var w = WORLDS.world(wid);
     if (!w || !bossUnlocked(w)) return;
     SFX.open();
+    V.bossFor = wid;
+    show('bossintro');
+  }
+  function renderBossIntro() {
+    var w = WORLDS.world(V.bossFor), b = w.boss, h = backBar();
+    h += '<section class="boss-intro card" style="--wc:' + w.cor + '">';
+    h += '<div class="boss-stage"><span class="boss-stage-art">' + GAME_ART.boss(w.sprite, 128) + '</span>';
+    h += '<p class="speech-bubble boss-speech">' + esc(b.fala) + '</p></div>';
+    h += '<div class="boss-copy"><p class="boss-where">' + esc(w.nome) + (b.missao ? ' · Missão final' : ' · Fim do mundo') + '</p><h1>' + esc(b.nome) + '</h1>';
+    h += '<ul class="boss-stakes">';
+    h += '<li><span class="stake-hearts">' + GAME_ART.hearts(HEARTS, HEARTS, 18) + '</span><span>Tens ' + HEARTS + ' corações. Cada erro custa um.</span></li>';
+    h += '<li><span class="stake-hp">' + BOSS_HP + ' PV</span><span>' + (b.missao ? 'Quatro etapas, como num programa a sério. Cada resposta certa avança a análise.' : 'Cada resposta certa tira-lhe 1 PV. As perguntas misturam todos os níveis deste mundo.') + '</span></li>';
+    h += '</ul><div class="row" style="gap:12px;"><button class="btn primary" data-act="fight" data-id="' + w.id + '">Lutar! ' + icon('arrow_right') + '</button>';
+    h += '<button class="btn ghost" data-act="home">Ainda não</button></div></div></section>';
+    return h;
+  }
+  function beginBoss(wid) {
+    var w = WORLDS.world(wid);
+    if (!w || !bossUnlocked(w)) return;
+    SFX.click();
     V.mode = 'boss'; V.streak = 0; V.sess = { n: 0, ok: 0 }; V.q = null; resetAnswer();
     V.run = { type: 'boss', w: wid, hp: BOSS_HP, max: BOSS_HP, hearts: HEARTS, errors: 0, wrong: [], marks: [] };
     if (w.boss.missao && !S.seen.logs) { S.seen.logs = 1; save(); }
@@ -916,19 +1014,42 @@
   }
   function home() {
     SFX.click();
-    V.mode = null; V.run = null;
+    V.mode = null; V.run = null; V.confirmExit = false;
     show('home');
+    releaseCelebrations();
+  }
+  // Leaving a level or boss mid-way throws the run away, so the first click only asks
+  function runInProgress() {
+    var r = V.run;
+    return !!r && V.screen === 'q' && (r.i > 0 || V.done || (r.type === 'boss' && r.hp < r.max) || r.errors > 0);
   }
 
   // ---------- Answers ----------
   function after(q, val) {
-    V.done = true;
+    V.done = true; V.confirmExit = false;
     if (V.run) { V.run.marks[V.run.i] = val === 1; if (val < 1) V.run.wrong.push(q); }
     record(q, val);
     render();
   }
+  // A hint does something for this question: removes wrong options, places the first line, or starts the function
+  function useHint() {
+    var r = V.run, q = V.q;
+    r.hintOpen = true; r.hints++; r.hintMsg = '';
+    if (q.kind === 'mc') {
+      var wrong = [];
+      q.opts.forEach(function (o, i) { if (i !== q.ans) wrong.push(i); });
+      V.elim = GEN.shuffle(wrong).slice(0, q.opts.length >= 4 ? 2 : 1);
+      r.hintMsg = V.elim.length === 1 ? 'Tirei uma opção errada.' : 'Tirei ' + V.elim.length + ' opções erradas.';
+    } else if (q.kind === 'order' && q.solution && q.solution.length) {
+      V.order = [q.solution[0]];
+      r.hintMsg = 'Pus a primeira linha no sítio.';
+    } else if (q.kind === 'self' && q.sol && q.sol.length) {
+      if (!V.draft || !V.draft.trim()) V.draft = q.sol[0] + '\n    ';
+      r.hintMsg = 'Começa por esta linha: ' + q.sol[0];
+    }
+  }
   function choose(i) {
-    var q = V.q; if (V.done || q.kind !== 'mc') return;
+    var q = V.q; if (V.done || q.kind !== 'mc' || (V.elim || []).indexOf(i) >= 0) return;
     V.pick = i;
     after(q, i === q.ans ? 1 : 0);
   }
@@ -976,6 +1097,7 @@
     { id: 'snow', name: 'Neve' }, { id: 'lightning', name: 'Relâmpagos' }
   ];
   var COLORS_LIST = ['#4F46E5', '#10B981', '#EC4899', '#F97316', '#06B6D4', '#EAB308'];
+  var COLOR_NAMES = { '#4F46E5': 'Índigo', '#10B981': 'Verde', '#EC4899': 'Rosa', '#F97316': 'Laranja', '#06B6D4': 'Ciano', '#EAB308': 'Amarelo' };
 
   function openCustomizerModal() {
     SFX.open();
@@ -983,46 +1105,44 @@
     V.showCustomizer = true;
     V.customizerTab = V.customizerTab || 'base';
     var cfg = V.tempAvatar, curLvl = level(S.xp), tab = V.customizerTab;
-    var h = '<div class="pixel-modal-overlay" id="modalOverlay"><div class="pixel-modal-card" id="modalCard">';
-    h += '<div class="customizer-header"><div><span class="eyebrow" style="color:var(--primary);">Gamificação 8-Bit</span><h2>Personalizar Mascote</h2></div>';
+    var h = '<div class="pixel-modal-overlay" id="modalOverlay"><div class="pixel-modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="customizerTitle">';
+    h += '<div class="customizer-header"><h2 id="customizerTitle">Personalizar a mascote</h2>';
     h += '<button class="icon-btn" data-act="close-customizer" title="Fechar">' + icon('close') + '</button></div>';
     h += '<div class="customizer-body"><div class="customizer-preview-box">';
     h += '<div class="preview-avatar-large" id="modalPreviewAvatar">' + PIXEL_ASSETS.renderPixelAvatar(cfg, 96) + '</div>';
     h += '<div id="modalPreviewName" style="margin-top:12px;font-weight:800;font-size:16px;">' + esc(cfg.name) + '</div>';
-    h += '<span class="pixel-level-badge" style="margin-top:6px;">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' Nível ' + (curLvl + 1) + ' · ' + esc(LEVELS[curLvl][1]) + '</span></div>';
+    h += '<span class="pixel-level-badge" style="margin-top:6px;">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' ' + esc(LEVELS[curLvl][1]) + '</span></div>';
     h += '<div style="display:flex;flex-direction:column;"><div class="customizer-tabs" role="tablist">';
     [['base', 'tab_base', 'Personagem'], ['hat', 'tab_hat', 'Chapéus'], ['aura', 'tab_aura', 'Auras'], ['color', 'tab_color', 'Cores']].forEach(function (t) {
-      h += '<button class="customizer-tab-btn' + (tab === t[0] ? ' active' : '') + '" data-act="tab-customizer" data-tab="' + t[0] + '">' + icon(t[1]) + ' ' + t[2] + '</button>';
+      h += '<button class="customizer-tab-btn' + (tab === t[0] ? ' active' : '') + '" role="tab" id="tab-' + t[0] + '" aria-controls="panel-' + t[0] + '" aria-selected="' + (tab === t[0]) + '" tabindex="' + (tab === t[0] ? 0 : -1) + '" data-act="tab-customizer" data-tab="' + t[0] + '">' + icon(t[1]) + ' ' + t[2] + '</button>';
     });
     h += '</div>';
-    h += '<div class="customizer-panel" id="panel-base" style="' + (tab === 'base' ? '' : 'display:none;') + '"><div class="customizer-section-title">Escolhe o teu Personagem Base</div><div class="selector-grid">';
+    h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-base" id="panel-base" style="' + (tab === 'base' ? '' : 'display:none;') + '"><div class="customizer-section-title">Escolhe o teu Personagem Base</div><div class="selector-grid">';
     BASES.forEach(function (b) {
       h += '<button class="select-item-btn' + (cfg.base === b.id ? ' selected' : '') + '" data-act="set-base" data-val="' + b.id + '"><div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">' + PIXEL_ASSETS.renderPixelAvatar({ base: b.id, hat: 'none', aura: 'none', color: cfg.color || '#4F46E5' }, 28) + '</div><span>' + esc(b.name) + '</span></button>';
     });
     h += '</div></div>';
-    h += '<div class="customizer-panel" id="panel-hat" style="' + (tab === 'hat' ? '' : 'display:none;') + '"><div class="customizer-section-title">Chapéus & Acessórios</div><div class="selector-grid">';
+    h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-hat" id="panel-hat" style="' + (tab === 'hat' ? '' : 'display:none;') + '"><div class="customizer-section-title">Chapéus & Acessórios</div><div class="selector-grid">';
     HATS.forEach(function (ht) {
       var locked = curLvl < ht.reqLvl;
-      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '"' + (locked ? ' disabled title="Desbloqueia no Nível ' + (ht.reqLvl + 1) + '"' : '') + '>';
-      if (locked) h += '<span class="lock-badge">Nv.' + (ht.reqLvl + 1) + '</span>';
+      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '"' + (locked ? ' disabled title="Desbloqueia com o título ' + esc(LEVELS[ht.reqLvl][1]) + ' (' + LEVELS[ht.reqLvl][0] + ' XP)"' : '') + '>';
+      if (locked) h += '<span class="lock-badge">' + LEVELS[ht.reqLvl][0] + ' XP</span>';
       h += '<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('hat_' + ht.id, 24) + '</div><span>' + esc(ht.name) + '</span></button>';
     });
     h += '</div></div>';
-    h += '<div class="customizer-panel" id="panel-aura" style="' + (tab === 'aura' ? '' : 'display:none;') + '"><div class="customizer-section-title">Efeito de Aura Mágica</div><div class="selector-grid">';
+    h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-aura" id="panel-aura" style="' + (tab === 'aura' ? '' : 'display:none;') + '"><div class="customizer-section-title">Efeito de Aura Mágica</div><div class="selector-grid">';
     AURAS.forEach(function (au) {
       h += '<button class="select-item-btn' + (cfg.aura === au.id ? ' selected' : '') + '" data-act="set-aura" data-val="' + au.id + '"><div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('aura_' + au.id, 24) + '</div><span>' + esc(au.name) + '</span></button>';
     });
     h += '</div></div>';
-    h += '<div class="customizer-panel" id="panel-color" style="' + (tab === 'color' ? '' : 'display:none;') + '"><div class="customizer-section-title">Cor da Roupa / Destaque</div><div class="color-swatches">';
-    COLORS_LIST.forEach(function (c) { h += '<button class="color-swatch-btn' + (cfg.color === c ? ' selected' : '') + '" style="background:' + c + ';" data-act="set-color" data-val="' + c + '" aria-label="Cor ' + c + '"></button>'; });
+    h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-color" id="panel-color" style="' + (tab === 'color' ? '' : 'display:none;') + '"><div class="customizer-section-title">Cor da Roupa / Destaque</div><div class="color-swatches">';
+    COLORS_LIST.forEach(function (c) { h += '<button class="color-swatch-btn' + (cfg.color === c ? ' selected' : '') + '" style="background:' + c + ';" data-act="set-color" data-val="' + c + '" aria-label="' + COLOR_NAMES[c] + '" aria-pressed="' + (cfg.color === c) + '"></button>'; });
     h += '</div></div></div></div>';
     h += '<div class="row" style="margin-top:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;">';
     h += '<button class="btn ghost" data-act="randomize-avatar" style="display:inline-flex;align-items:center;gap:6px;">' + icon('dice') + ' Aleatório</button>';
     h += '<div class="row" style="gap:10px;"><button class="btn ghost" data-act="close-customizer">Cancelar</button><button class="btn primary" data-act="save-avatar">Guardar e equipar</button></div></div>';
     h += '</div></div>';
-    modalContainer.innerHTML = h;
-    var overlay = document.getElementById('modalOverlay');
-    if (overlay) overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeModal(); });
+    openModal(h, '.customizer-tab-btn.active');
   }
   function updateCustomizerLiveUI() {
     var cfg = V.tempAvatar;
@@ -1033,11 +1153,13 @@
     Array.prototype.forEach.call(modalContainer.querySelectorAll('[data-act="tab-customizer"]'), function (b) {
       var id = b.getAttribute('data-tab'), on = id === V.customizerTab;
       b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+      b.setAttribute('tabindex', on ? 0 : -1);
       var p = document.getElementById('panel-' + id);
       if (p) p.style.display = on ? '' : 'none';
     });
     [['set-base', 'base'], ['set-hat', 'hat'], ['set-aura', 'aura'], ['set-color', 'color']].forEach(function (x) {
-      Array.prototype.forEach.call(modalContainer.querySelectorAll('[data-act="' + x[0] + '"]'), function (b) { b.classList.toggle('selected', b.getAttribute('data-val') === cfg[x[1]]); });
+      Array.prototype.forEach.call(modalContainer.querySelectorAll('[data-act="' + x[0] + '"]'), function (b) { var on = b.getAttribute('data-val') === cfg[x[1]]; b.classList.toggle('selected', on); b.setAttribute('aria-pressed', on); });
     });
   }
 
@@ -1048,11 +1170,14 @@
     if (!b || b.getAttribute('aria-disabled') === 'true' || b.disabled) return;
     var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
     if (a !== 'reset') V.confirmReset = false;
+    if (a === 'home' && runInProgress() && !V.confirmExit) { V.confirmExit = true; render(); return; }
+    if (V.confirmExit) { V.confirmExit = false; if (a !== 'home' && V.screen === 'q') render(); }
 
     if (a === 'copy') copyCode(b);
     else if (a === 'level') openLevel(id);
     else if (a === 'begin') { closeModal(); beginLevel(id); }
-    else if (a === 'boss') beginBoss(id);
+    else if (a === 'boss') openBoss(id);
+    else if (a === 'fight') beginBoss(id);
     else if (a === 'train') { SFX.click(); show('train'); }
     else if (a === 'book') { SFX.click(); V.bookOpen = null; show('book'); }
     else if (a === 'progress') { SFX.click(); show('progress'); }
@@ -1065,7 +1190,7 @@
     else if (a === 'opt') choose(+b.getAttribute('data-i'));
     else if (a === 'submit') submit();
     else if (a === 'next') nextQ();
-    else if (a === 'hint') { if (V.run && !V.run.hintOpen) { SFX.open(); V.run.hintOpen = true; V.run.hints++; render(); } }
+    else if (a === 'hint') { if (V.run && !V.run.hintOpen) { SFX.open(); useHint(); render(); } }
     else if (a === 'pickp') { SFX.click(); V.order.push(id); render(); }
     else if (a === 'unpick') { SFX.click(); V.order = V.order.filter(function (x) { return x !== id; }); render(); }
     else if (a === 'clear') { SFX.click(); V.order = []; render(); }

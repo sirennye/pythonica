@@ -22,7 +22,7 @@ var WORLDS = (function () {
         L('w1-5', 'Tipos de dados', [['tipos', 'type'], ['tipos', 'concat']]),
         L('w1-6', 'input e conversões', [['tipos', 'input'], ['tipos', 'conv']]),
         L('w1-7', 'Erros de tipo e sintaxe', [['tipos', 'typeerr'], ['bug', 'sintaxe']]),
-        L('w1-8', 'Como pensa o computador', [['teoria', 'interp'], ['teoria', 'objeto']])
+        L('w1-8', 'Como pensa o computador', [['teoria', 'pensamento'], ['teoria', 'objeto']])
       ]
     },
     {
@@ -35,7 +35,7 @@ var WORLDS = (function () {
         L('w2-3', 'break e continue', [['cond', 'breakcont']]),
         L('w2-4', 'O range', [['range', 'range-fim']]),
         L('w2-5', 'Contar para trás', [['range', 'rangeneg']]),
-        L('w2-6', 'Ciclos for', [['range', 'for-var']]),
+        L('w2-6', 'Ciclos for', [['range', 'for-var'], ['teoria', 'interp']]),
         L('w2-7', 'Acumuladores', [['range', 'acum']]),
         L('w2-8', 'Blocos e indentação', [['order', 'bloco'], ['bug', 'erro-exec']])
       ]
