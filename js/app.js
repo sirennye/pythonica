@@ -3,9 +3,14 @@
   'use strict';
   var KEY = 'simfreq-ip-v1';
   var EXAM = new Date(2026, 9, 28);
-  var COLORS = { T1: 'var(--t1)', T2: 'var(--t2)', T3: 'var(--t3)', T4: 'var(--t4)', Mix: 'var(--mix)' };
+  var COLORS = { T1: 'var(--t1)', T2: 'var(--t2)', T3: 'var(--t3)', T4: 'var(--t4)', T5: 'var(--t5)', Mix: 'var(--mix)' };
   var THEMES = [
-    ['T1', 'Pensar antes de programar'], ['T2', 'Objetos e instruções'], ['T3', 'Definições, sequências e coleções'], ['T4', 'Módulos e Turtle'], ['Mix', 'Treino misto (tipo frequência)']
+    ['T1', 'Pensar antes de programar'],
+    ['T2', 'Objetos e instruções'],
+    ['T3', 'Definições e sequências'],
+    ['T4', 'Listas, dicionários e diferença entre coleções (Novo)'],
+    ['T5', 'Módulos e Turtle'],
+    ['Mix', 'Treino misto (tipo frequência)']
   ];
   var LEVELS = [
     [0, 'Primeiro print'],
@@ -412,9 +417,14 @@
     h += '' + PIXEL_ASSETS.renderPixelIcon('star', 16) + '';
     h += 'Preparação Intensiva · Python</span>';
     h += '<h1>Simulador da Frequência</h1>';
-    h += '<p class="muted" style="font-size:16px;">Perguntas geradas proceduralmente a cada sessão. Abrange toda a matéria das aulas teóricas e práticas até ao módulo Turtle.</p>';
+    h += '<p class="muted" style="font-size:16px;">Perguntas geradas proceduralmente a cada sessão. Atualizado com <b>Listas</b>, <b>Dicionários</b> e a nova categoria <b>Tuplos vs. Listas vs. Dicionários</b>.</p>';
     h += '</div>';
-    h += '<div class="row" style="margin-top:20px;gap:12px;">';
+    h += '<div class="row" style="margin-top:16px;gap:8px;">';
+    h += '<button class="btn ghost" style="min-height:38px;padding:6px 14px;font-size:13.5px;border-color:var(--t4);color:var(--t4);" data-act="cat" data-id="colecoes">★ Tuplos vs. Listas vs. Dicionários</button>';
+    h += '<button class="btn ghost" style="min-height:38px;padding:6px 14px;font-size:13.5px;" data-act="cat" data-id="listas">Treinar Listas</button>';
+    h += '<button class="btn ghost" style="min-height:38px;padding:6px 14px;font-size:13.5px;" data-act="cat" data-id="dict">Treinar Dicionários</button>';
+    h += '</div>';
+    h += '<div class="row" style="margin-top:14px;gap:12px;">';
     h += '<button class="btn primary" data-act="sim">' + (simCur ? 'Retomar Simulado (' + Math.min(simCur.res.length + 1, simCur.list.length) + '/' + simCur.list.length + ')' : 'Começar Simulado (20Q)') + '</button>';
     h += '<button class="btn ghost" data-act="mix">Treino Rápido</button>';
     h += '</div></section>';

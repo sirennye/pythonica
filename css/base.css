@@ -22,6 +22,8 @@
   --t3-light: #F5F3FF;
   --t4: #EA580C;
   --t4-light: #FFF7ED;
+  --t5: #0284C7;
+  --t5-light: #F0F9FF;
   --mix: #E11D48;
   --mix-light: #FFF1F2;
 
@@ -73,6 +75,8 @@
   --t3-light: rgba(167, 139, 250, 0.12);
   --t4: #FB923C;
   --t4-light: rgba(251, 146, 60, 0.12);
+  --t5: #38BDF8;
+  --t5-light: rgba(56, 189, 248, 0.12);
   --mix: #FB7185;
   --mix-light: rgba(251, 113, 133, 0.12);
 
