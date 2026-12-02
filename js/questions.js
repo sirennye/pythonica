@@ -185,6 +185,7 @@ var GEN = (function () {
     { id: 'listas', nome: 'Listas: mutabilidade, métodos e cópias', tema: 'T4' },
     { id: 'dict', nome: 'Dicionários: chaves, valores e métodos', tema: 'T4' },
     { id: 'turtle', nome: 'Turtle, math e random', tema: 'T5' },
+    { id: 'fich', nome: 'Ficheiros: ler, escrever e processar', tema: 'T6' },
     { id: 'bug', nome: 'Encontra o erro', tema: 'Mix' },
     { id: 'order', nome: 'Ordena o código', tema: 'Mix' },
     { id: 'papel', nome: 'Escrever à mão', tema: 'Mix' }
@@ -237,7 +238,7 @@ var GEN = (function () {
     if (!P) res = { out: '', error: { type: 'UnsupportedError', line: 0, msg: 'PYMINI em falta' }, steps: 0, trace: null };
     else {
       try {
-        res = P.run(src, { input: o.input || [], maxSteps: o.maxSteps || 20000, mis: o.mis || null, trace: o.trace || null });
+        res = P.run(src, { input: o.input || [], files: o.files || (B && B.spec && B.spec.files) || null, maxSteps: o.maxSteps || 20000, mis: o.mis || null, trace: o.trace || null });
       } catch (e) {
         res = { out: '', error: { type: 'InternalError', line: 0, msg: String(e && e.message || e) }, steps: 0, trace: null };
       }
@@ -347,6 +348,18 @@ var GEN = (function () {
     return 'Quando o programa pede, escreves ' + inputs.join(' e depois ') + ' e carregas Enter. ';
   }
 
+  // Virtual text files given to the interpreter: {name: content}
+  function validFiles(f) {
+    if (!isObj(f)) return false;
+    var n = 0;
+    for (var k in f) {
+      if (!own(f, k)) continue;
+      if (++n > 4 || !/^[A-Za-z0-9_.\-]{1,40}$/.test(k) || !isStr(f[k], 4000)) return false;
+    }
+    return true;
+  }
+  function copyFiles(f) { var o = {}; for (var k in f) if (own(f, k)) o[k] = f[k]; return o; }
+
   function checkSpec(spec, fmt) {
     if (!isObj(spec)) specErr('gen tem de devolver um objeto (ou null para rejeitar)');
     if (spec.code !== undefined && spec.code !== null && !isStrList(spec.code, LIM.arr)) specErr('code tem de ser um array de strings (≤ 50)');
@@ -358,6 +371,7 @@ var GEN = (function () {
     if (spec.mis !== undefined && !isStrList(spec.mis, 20)) specErr('mis tem de ser um array de etiquetas');
     if (spec.mis) for (i = 0; i < spec.mis.length; i++) if (!validTag(spec.mis[i]) || !spec.mis[i]) specErr("mis: etiqueta desconhecida '" + spec.mis[i] + "'");
     if (spec.inputs !== undefined && !isStrList(spec.inputs, 20, 200)) specErr('inputs tem de ser um array de strings');
+    if (spec.files !== undefined && !validFiles(spec.files)) specErr('files tem de ser um objeto {nome: texto} (≤ 4 ficheiros)');
     if (spec.distractors !== undefined) {
       if (!Array.isArray(spec.distractors) || spec.distractors.length > 20) specErr('distractors tem de ser um array (≤ 20)');
       for (i = 0; i < spec.distractors.length; i++) {
@@ -848,6 +862,7 @@ var GEN = (function () {
       };
       if (B.exam) it.exam = true;
       if (spec.inputs && spec.inputs.length) it.inputs = spec.inputs.slice();
+      if (spec.files) it.files = copyFiles(spec.files);
       it = BUILD[fmt](B, it);
       it.hash = hash([it.tpl, it.format, (it.code || []).join('\n'), it.prompt, answerKey(it)].join('\u0001'));
       var bad = validate(it);
@@ -982,7 +997,7 @@ var GEN = (function () {
 
   // ---------- validation (untrusted items, e.g. from localStorage) ----------
   var KEYS = {
-    common: ['tpl', 'seed', 'cat', 'concept', 'level', 'format', 'kind', 'prompt', 'code', 'why', 'hash', 'exam', 'inputs', 'target'],
+    common: ['tpl', 'seed', 'cat', 'concept', 'level', 'format', 'kind', 'prompt', 'code', 'why', 'hash', 'exam', 'inputs', 'target', 'files'],
     mc: ['opts', 'tags', 'ans', 'fix'],
     input: ['answer', 'accept', 'numeric', 'wrong'],
     trace: ['vars', 'rows', 'lines', 'wrong'],
@@ -1022,6 +1037,7 @@ var GEN = (function () {
     if (it.exam !== undefined && typeof it.exam !== 'boolean') return 'exam inválido';
     if (it.inputs !== undefined && !isStrList(it.inputs, 20, 200)) return 'inputs inválido';
     if (it.target !== undefined && !isStr(it.target)) return 'target inválido';
+    if (it.files !== undefined && !validFiles(it.files)) return 'files inválido';
     switch (it.kind) {
       case 'mc':
         if (!isStrList(it.opts, LIM.optMax) || it.opts.length < LIM.optMin) return 'opts inválidas';
@@ -1197,7 +1213,7 @@ var GEN = (function () {
       var runs = [{ inputs: it.inputs || [], out: it.target }].concat(it.tests || []);
       var first = null;
       for (i = 0; i < runs.length; i++) {
-        var r = P.run(src, { input: runs[i].inputs, maxSteps: 20000 });
+        var r = P.run(src, { input: runs[i].inputs, files: it.files || null, maxSteps: 20000 });
         if (i === 0) first = r;
         if (r.error || r.out !== runs[i].out) {
           var oc = outcome(r);
@@ -1241,7 +1257,7 @@ var GEN = (function () {
       if (P) {
         var L = [];
         for (i = 0; i < seqT.length; i++) L.push(rep('    ', seqL[i]) + seqT[i]);
-        var r = P.run(L.concat(it.test).join('\n'), { input: it.inputs || [], maxSteps: 20000 });
+        var r = P.run(L.concat(it.test).join('\n'), { input: it.inputs || [], files: it.files || null, maxSteps: 20000 });
         if (!r.error && r.out === it.expect) return res0(true, '', shown, { alt: true });
       }
     }

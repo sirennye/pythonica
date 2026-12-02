@@ -33,6 +33,13 @@ var PYMINI = (function () {
   function PyModule(name, attrs) { this.name = name; this.attrs = attrs; }
   function PyExc(type, msg) { this.type = type; this.msg = msg; }
   function PyIter(name, nx) { this.name = name; this.nx = nx; this.done = false; } // nx() -> value or UNDEF
+  // A text file of the virtual file system (run option files): iterating over it reads one line at a time
+  function PyFile(name, mode, rec) {
+    var self = this;
+    PyIter.call(this, '_io.TextIOWrapper', function () { var l = fileReadLine(self); return l === '' ? UNDEF : l; });
+    this.fname = name; this.mode = mode; this.rec = rec; this.pos = 0; this.closed = false;
+  }
+  PyFile.prototype = Object.create(PyIter.prototype);
   function F(v) { return new PyFloat(v); }
   var UNDEF = {};
 
@@ -46,7 +53,7 @@ var PYMINI = (function () {
     AttributeError: 'Exception', RuntimeError: 'Exception', RecursionError: 'RuntimeError', EOFError: 'Exception',
     AssertionError: 'Exception', ImportError: 'Exception', ModuleNotFoundError: 'ImportError', MemoryError: 'Exception',
     StopIteration: 'Exception', NotImplementedError: 'RuntimeError', OSError: 'Exception', FileNotFoundError: 'OSError',
-    KeyboardInterrupt: 'BaseException'
+    UnsupportedOperation: 'OSError', FileExistsError: 'OSError', KeyboardInterrupt: 'BaseException'
   };
   var S = null; // per-run interpreter state
   function raise(type, msg) { throw new PyErr(type, msg, S ? S.line : 0); }
@@ -249,7 +256,9 @@ var PYMINI = (function () {
           case 'for': return [parseFor()];
           case 'def': return [parseDef()];
           case 'try': return [parseTry()];
-          case 'class': case 'with': case 'async': case 'lambda': case 'nonlocal': case 'yield': case 'await':
+          case 'with': if (!isOp(':', 1)) return [parseWith()];
+          /* falls through */
+          case 'class': case 'async': case 'lambda': case 'nonlocal': case 'yield': case 'await':
             if (t.v === 'class' || startsExpr(peek(1)) || peek(1).t === 'name') throw unsupported("'" + t.v + "'", t.line);
         }
       }
@@ -466,6 +475,19 @@ var PYMINI = (function () {
       if (isKw('finally')) { next(); expectOp(':'); fin = parseSuite(); }
       if (!handlers.length && !fin) fail();
       return { k: fin ? 'TryFinally' : 'Try', body: body, handlers: handlers, orelse: orelse, fin: fin, line: t.line };
+    }
+    // with EXPR [as NAME] [, EXPR [as NAME]]* : suite
+    function parseWith() {
+      var t = next(), items = [];
+      while (true) {
+        var ctx = noStar(parseTest()), target = null;
+        if (isKw('as')) { next(); target = parseBitOr(); checkTarget(target, false); }
+        items.push({ ctx: ctx, target: target });
+        if (!isOp(',')) break;
+        next();
+      }
+      expectOp(':');
+      return { k: 'With', items: items, body: parseSuite(), line: t.line };
     }
 
     // expressions
@@ -792,6 +814,9 @@ var PYMINI = (function () {
             collect(s.body, asg, gl); collect(s.orelse, asg, gl); collect(s.fin, asg, gl);
             for (j = 0; j < s.handlers.length; j++) { if (s.handlers[j].name) asg[s.handlers[j].name] = true; collect(s.handlers[j].body, asg, gl); }
             break;
+          case 'With':
+            for (j = 0; j < s.items.length; j++) if (s.items[j].target) targetNames(s.items[j].target, asg);
+            collect(s.body, asg, gl); break;
           case 'Def': asg[s.name] = true; break;
           case 'Import': for (j = 0; j < s.items.length; j++) asg[s.items[j].as || s.items[j].name.split('.')[0]] = true; break;
           case 'FromImport': if (s.names) for (j = 0; j < s.names.length; j++) asg[s.names[j].as || s.names[j].name] = true; break;
@@ -968,6 +993,7 @@ var PYMINI = (function () {
     if (v instanceof PyMethod) return '<built-in method ' + v.name + ' of ' + typeName(v.self) + ' object' + ADDR + '>';
     if (v instanceof PyModule) return "<module '" + v.name + "' (built-in)>";
     if (v instanceof PyExc) return v.type + '(' + (v.msg === '' ? '' : strRepr(v.msg)) + ')';
+    if (v instanceof PyFile) return '<_io.TextIOWrapper name=' + strRepr(v.fname) + ' mode=' + strRepr(v.mode) + " encoding='UTF-8'>";
     if (v instanceof PyIter) return '<' + v.name + ' object' + ADDR + '>';
     return '<object>';
   }
@@ -1805,9 +1831,76 @@ var PYMINI = (function () {
     }
     return ms(items).map(function (x) { return x.v; });
   }
+  // ---------- virtual text files ----------
+  function fileUse(f, need) {
+    if (f.closed) raise('ValueError', 'I/O operation on closed file.');
+    var m = f.mode;
+    if (need === 'r' && !(m.indexOf('r') >= 0 || m.indexOf('+') >= 0)) raise('UnsupportedOperation', 'not readable');
+    if (need === 'w' && !(m.indexOf('w') >= 0 || m.indexOf('a') >= 0 || m.indexOf('+') >= 0)) raise('UnsupportedOperation', 'not writable');
+  }
+  function fileReadLine(f) {
+    fileUse(f, 'r');
+    var d = f.rec.data, i = d.indexOf('\n', f.pos), end = i < 0 ? d.length : i + 1, s = d.slice(f.pos, end);
+    f.pos = end;
+    tick();
+    return s;
+  }
+  function fileWrite(f, s) {
+    if (f.closed) raise('ValueError', 'I/O operation on closed file.');
+    if (typeof s !== 'string') raise('TypeError', 'write() argument must be str, not ' + typeName(s));
+    fileUse(f, 'w');
+    var d = f.rec.data;
+    if (f.mode.indexOf('a') >= 0) f.pos = d.length;
+    f.rec.data = d.slice(0, f.pos) + s + d.slice(f.pos + s.length);
+    f.pos += s.length;
+    if (f.rec.data.length > 200000) throw new PyErr('TimeoutError', 'ficheiro demasiado grande', S.line);
+    return s.length;
+  }
+  var FILE_M = {
+    read: function (f, a) {
+      nargs('read', a, 0, 1);
+      fileUse(f, 'r');
+      var n = a.length && a[0] !== null ? intArg(a[0]) : -1, d = f.rec.data;
+      var end = n < 0 ? d.length : Math.min(d.length, f.pos + n), s = d.slice(f.pos, end);
+      f.pos = end;
+      return s;
+    },
+    readline: function (f, a) { nargs('readline', a, 0, 0); return fileReadLine(f); },
+    readlines: function (f, a) {
+      nargs('readlines', a, 0, 0);
+      var out = [], l;
+      while ((l = fileReadLine(f)) !== '') out.push(l);
+      return new PyList(out);
+    },
+    write: function (f, a) { nargs('write', a, 1, 1); return fileWrite(f, a[0]); },
+    writelines: function (f, a) {
+      nargs('writelines', a, 1, 1);
+      var xs = iterValues(a[0]);
+      for (var i = 0; i < xs.length; i++) fileWrite(f, xs[i]);
+      return null;
+    },
+    seek: function (f, a) {
+      nargs('seek', a, 1, 2);
+      if (f.closed) raise('ValueError', 'I/O operation on closed file.');
+      var n = intArg(a[0]), wh = a.length > 1 ? intArg(a[1]) : 0;
+      if (wh === 2 && n === 0) n = f.rec.data.length;
+      else if (wh !== 0) raise('UnsupportedOperation', "can't do nonzero cur-relative seeks");
+      if (n < 0) raise('ValueError', 'negative seek position ' + n);
+      f.pos = n; f.done = false;
+      return n;
+    },
+    tell: function (f, a) { nargs('tell', a, 0, 0); if (f.closed) raise('ValueError', 'I/O operation on closed file.'); return f.pos; },
+    close: function (f, a) { nargs('close', a, 0, 0); f.closed = true; return null; }
+  };
   function getAttr(o, name) {
     var table = null, tn = typeName(o);
-    if (typeof o === 'string') table = STR_M;
+    if (o instanceof PyFile) {
+      if (name === 'closed') return o.closed;
+      if (name === 'name') return o.fname;
+      if (name === 'mode') return o.mode;
+      table = FILE_M;
+    }
+    else if (typeof o === 'string') table = STR_M;
     else if (o instanceof PyTuple) table = TUP_M;
     else if (o instanceof PyList) table = LIST_M;
     else if (o instanceof PyDict) table = DICT_M;
@@ -1844,18 +1937,39 @@ var PYMINI = (function () {
     return v;
   }
   bi('print', function (a, kw) {
-    var sep = ' ', end = '\n', k, parts = [];
+    var sep = ' ', end = '\n', k, parts = [], file = null;
     for (k in kw) {
       if (k === 'sep') { sep = optStr(kw.sep, 'sep'); if (sep === null) sep = ' '; }
       else if (k === 'end') { end = optStr(kw.end, 'end'); if (end === null) end = '\n'; }
-      else if (k !== 'flush' && !(k === 'file' && kw.file === null)) raise('TypeError', "'" + k + "' is an invalid keyword argument for print()");
+      else if (k === 'file') {
+        if (kw.file !== null && !(kw.file instanceof PyFile)) raise('AttributeError', "'" + typeName(kw.file) + "' object has no attribute 'write'");
+        file = kw.file;
+      }
+      else if (k !== 'flush') raise('TypeError', "'" + k + "' is an invalid keyword argument for print()");
     }
     for (var i = 0; i < a.length; i++) parts.push(str(a[i]));
     var text = parts.join(sep);
+    if (file) { fileWrite(file, text + end); return null; }
     write(text + end);
     if (S.frame) S.frame.lastPrint = a.length === 1 ? a[0] : text;
     return null;
   }, false, true);
+  bi('open', function (a, kw) {
+    if (a.length < 1 || a.length > 2) raise('TypeError', 'open() takes 1 or 2 positional arguments here');
+    var name = a[0], mode = a.length > 1 ? a[1] : kw.mode !== undefined ? kw.mode : 'r';
+    if (typeof name !== 'string') raise('TypeError', 'expected str, bytes or os.PathLike object, not ' + typeName(name));
+    if (typeof mode !== 'string') raise('TypeError', 'open() argument \'mode\' must be str, not ' + typeName(mode));
+    var m = mode.replace('t', '');
+    if (!/^(r|w|a|x)\+?$/.test(m)) raise('ValueError', "invalid mode: '" + mode + "'");
+    var rec = own(S.files, name) ? S.files[name] : null;
+    if (!rec && (m.charAt(0) === 'r')) raise('FileNotFoundError', "[Errno 2] No such file or directory: '" + name + "'");
+    if (rec && m.charAt(0) === 'x') raise('FileExistsError', "[Errno 17] File exists: '" + name + "'");
+    if (!rec) rec = S.files[name] = { data: '' };
+    if (m.charAt(0) === 'w') rec.data = '';
+    var f = new PyFile(name, mode, rec);
+    if (m.charAt(0) === 'a') f.pos = rec.data.length;
+    return f;
+  }, false, 'mode encoding newline');
   var INT_RE = /^[-+]?\d+(?:_\d+)*$/;
   var FLOAT_RE = /^[-+]?(?:\d+(?:_\d+)*\.?(?:\d+(?:_\d+)*)?|\.\d+(?:_\d+)*)(?:[eE][-+]?\d+(?:_\d+)*)?$/;
   bi('input', function (a) {
@@ -2109,10 +2223,10 @@ var PYMINI = (function () {
   bi('oct', function (a) { nargs('oct', a, 1, 1); var x = intArg(a[0]); return (x < 0 ? '-0o' : '0o') + Math.abs(x).toString(8); });
   // real Python builtins outside the subset: using them gives UnsupportedError, never a NameError
   var PY_ONLY = wordSet('set frozenset hash exit quit help hasattr getattr setattr delattr vars dir globals locals ' +
-    'open object property staticmethod classmethod super issubclass memoryview bytes bytearray complex slice compile eval ' +
+    'object property staticmethod classmethod super issubclass memoryview bytes bytearray complex slice compile eval ' +
     'exec breakpoint ascii __import__ NotImplemented Ellipsis copyright credits license __build_class__ __debug__ __doc__ ' +
     '__file__ __spec__ __loader__ __package__ __builtins__ __annotations__ aiter anext SystemExit GeneratorExit ' +
-    'IOError EnvironmentError FileExistsError PermissionError IsADirectoryError NotADirectoryError TimeoutError ' +
+    'IOError EnvironmentError PermissionError IsADirectoryError NotADirectoryError TimeoutError ' +
     'ConnectionError BrokenPipeError ConnectionAbortedError ConnectionRefusedError ConnectionResetError ChildProcessError ' +
     'ProcessLookupError InterruptedError BlockingIOError FloatingPointError BufferError ReferenceError SyntaxError ' +
     'IndentationError TabError SystemError UnicodeError UnicodeDecodeError UnicodeEncodeError UnicodeTranslateError ' +
@@ -2397,7 +2511,37 @@ var PYMINI = (function () {
     });
     return new PyModule('operator', m);
   }
-  var MODULES = { math: makeMath, random: makeRandom, copy: makeCopy, operator: makeOperator };
+  // csv.reader over a file (or any iterable of lines): each line becomes a list of strings
+  function csvSplit(line, d) {
+    var out = [], cur = '', q = false, i, c;
+    for (i = 0; i < line.length; i++) {
+      c = line.charAt(i);
+      if (q) { if (c === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"' && cur === '') q = true;
+      else if (c === d) { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+  function makeCsv() {
+    var m = dict();
+    m.reader = new PyBuiltin('reader', function (a, kw) {
+      nargs('reader', a, 1, 1);
+      var d = kw.delimiter !== undefined ? kw.delimiter : ',';
+      if (typeof d !== 'string' || d.length !== 1) raise('TypeError', '"delimiter" must be a 1-character string');
+      var src = getIter(a[0]);
+      return new PyIter('_csv.reader', function () {
+        var l = iterNext(src);
+        if (l === UNDEF) return UNDEF;
+        if (typeof l !== 'string') raise('Error', 'iterator should return strings');
+        l = l.replace(/\r?\n$/, '');
+        return new PyList(l === '' ? [] : csvSplit(l, d));
+      });
+    }, false, 'delimiter');
+    return new PyModule('csv', m);
+  }
+  var MODULES = { math: makeMath, random: makeRandom, copy: makeCopy, operator: makeOperator, csv: makeCsv };
   function getModule(name) {
     if (!own(MODULES, name)) {
       if (/^(turtle|time|os|sys|string|datetime|statistics|itertools|collections|functools|re|json|decimal|fractions)$/.test(name)) throw unsupported("o módulo '" + name + "'");
@@ -2822,6 +2966,7 @@ var PYMINI = (function () {
       return null;
     },
     If: execIf, While: execWhile, For: execFor, Try: tryExcept, TryFinally: execTry,
+    With: function (s, env) { return withItem(s, env, 0); },
     Def: function (s, env) {
       var defs = [];
       for (var i = 0; i < s.params.length; i++) defs.push(s.params[i].def ? ev(s.params[i].def, env) : UNDEF);
@@ -2973,6 +3118,15 @@ var PYMINI = (function () {
     }
     return sig;
   }
+  // with: every item must be a file; it is closed when the block ends, even after an exception
+  function withItem(s, env, i) {
+    if (i >= s.items.length) return execBlock(s.body, env);
+    var it = s.items[i], v = ev(it.ctx, env);
+    if (!(v instanceof PyFile)) raise('TypeError', "'" + typeName(v) + "' object does not support the context manager protocol");
+    if (it.target) assignTo(it.target, v, env);
+    traceCheck(env, s.line);
+    try { return withItem(s, env, i + 1); } finally { v.closed = true; }
+  }
   function tryExcept(s, env) {
     var depth = S.depth, frame = S.frame, sig;
     try { sig = execBlock(s.body, env); } catch (e) {
@@ -3012,10 +3166,12 @@ var PYMINI = (function () {
       out: [], outLen: 0, steps: 0, maxSteps: opts.maxSteps > 0 ? opts.maxSteps : 20000, line: 0, mis: mis,
       inputs: opts.input ? opts.input.slice() : [], inPos: 0, depth: 0, frame: null, excStack: [], mods: dict(),
       rnd: typeof opts.rnd === 'function' ? opts.rnd : lcg(1), globals: null,
+      files: dict(),
       nextId: 140000000000000, primIds: dict(),
       trace: opts.trace && opts.trace.length ? opts.trace.slice() : null, traceRows: [], traceLast: {}
     };
     if (S.trace) for (k = 0; k < S.trace.length; k++) S.traceLast[S.trace[k]] = '';
+    if (opts.files) for (k in opts.files) if (own(opts.files, k)) S.files[k] = { data: String(opts.files[k]) };
     S.globals = new Env(null, null);
     S.globals.vars.__name__ = '__main__';
     var error = null, st = S;
@@ -3029,7 +3185,9 @@ var PYMINI = (function () {
     S = prev;
     var out = st.out.join('');
     if (out.charAt(out.length - 1) === '\n') out = out.slice(0, -1);
-    return { out: out, error: error, steps: st.steps, trace: st.trace ? st.traceRows : null };
+    var files = {};
+    for (k in st.files) files[k] = st.files[k].data;
+    return { out: out, error: error, steps: st.steps, trace: st.trace ? st.traceRows : null, files: files };
   }
   function check(src) {
     var prev = S;
