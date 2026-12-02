@@ -186,6 +186,7 @@ var GEN = (function () {
     { id: 'dict', nome: 'Dicionários: chaves, valores e métodos', tema: 'T4' },
     { id: 'turtle', nome: 'Turtle, math e random', tema: 'T5' },
     { id: 'fich', nome: 'Ficheiros: ler, escrever e processar', tema: 'T6' },
+    { id: 'missao', nome: 'Missão: analisador de registos', tema: 'Mix' },
     { id: 'bug', nome: 'Encontra o erro', tema: 'Mix' },
     { id: 'order', nome: 'Ordena o código', tema: 'Mix' },
     { id: 'papel', nome: 'Escrever à mão', tema: 'Mix' }

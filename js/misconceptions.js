@@ -2,7 +2,7 @@
 var MISC = (function () {
   'use strict';
 
-  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'fich', 'bug', 'order', 'papel'];
+  var CATS = ['teoria', 'expr', 'tipos', 'cond', 'range', 'str', 'tup', 'listas', 'dict', 'colecoes', 'func', 'turtle', 'fich', 'missao', 'bug', 'order', 'papel'];
 
   // ---------------------------------------------------------------------------------------------
   // Concepts: id -> { id, cat, label, tip, prereq, level }. Labels/tips of ids shared with
@@ -88,6 +88,8 @@ var MISC = (function () {
   C('fich-seek', 'fich', 3, ['fich-ler', 'fich-escrever'], 'Navegar: seek, tell, r+ e w+', 'tell() diz a posição atual e seek(n) muda-a. r+ lê e escreve a partir do início sem apagar; w+ apaga primeiro. Depois de escrever, faz seek(0) para voltar a ler.');
   C('fich-dados', 'fich', 3, ['fich-iter', 'dict-iter', 'conv'], 'Ficheiro para lista ou dicionário (e CSV)', 'Para cada linha: strip(), split(separador), converte os números com int() ou float() e guarda na estrutura. O csv.reader faz o split por vírgulas e trata as aspas.');
   C('fich-graf', 'fich', 2, ['fich-dados'], 'Visualizar dados com matplotlib', 'plt.plot(xs, ys) liga pontos com linhas, plt.bar desenha barras e plt.show() mostra a janela. xs e ys têm de ter o mesmo comprimento.');
+  // missao
+  C('logs', 'missao', 3, ['str-metodos', 'unpack', 'dict-iter', 'list-metodos'], 'Missão: analisador de registos', 'Parte o problema em passos pequenos: limpar cada linha (split e strip), guardar em tuplos, agrupar em dicionários e só no fim ordenar e formatar.');
   C('traceback', 'bug', 1, [], 'Ler um traceback', 'Lê de baixo para cima: o tipo de erro e a mensagem estão na última linha; só depois procura a linha indicada.');
   C('sintaxe', 'bug', 1, ['traceback'], 'Erros de sintaxe e indentação', 'Procura dois pontos, parênteses e aspas por fechar, = no lugar de == e recuos incoerentes, também na linha anterior.');
   C('erro-exec', 'bug', 2, ['traceback', 'type'], 'Erros de execução e erros lógicos', 'Associa cada erro à causa: NameError (nome), TypeError (tipo), ValueError (valor), IndexError (índice); um ciclo infinito não dá erro nenhum.');
