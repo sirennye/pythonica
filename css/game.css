@@ -158,8 +158,10 @@
 
 /* ---------- In a level or boss fight ---------- */
 .hearts { display: inline-flex; gap: 2px; align-items: center; }
-.hearts.lost { animation: heartShake 0.4s steps(4, end); }
-@keyframes heartShake { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.heart { display: inline-flex; }
+/* Only the heart just lost moves: it drops and fades into its empty outline */
+.heart.just-lost { animation: heartLost 0.7s steps(5, end) both; }
+@keyframes heartLost { 0% { transform: translateY(-4px) scale(1.25); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
 .mini-mascot {
   display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px;
   background: var(--surface2); border-radius: var(--radius-full); border: 1px solid var(--line); font-size: 12px; font-weight: 700;
@@ -259,7 +261,7 @@
   .hint-btn { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hearts.lost, .boss-bar.hit .boss-art, .end.won .end-stars svg { animation: none; }
+  .heart.just-lost, .boss-bar.hit .boss-art, .end.won .end-stars svg { animation: none; }
 }
 
 /* ---------- Confirmations: leaving a run, wiping progress ---------- */
@@ -306,3 +308,7 @@
 
 /* Headings focused only to announce a new screen */
 [tabindex="-1"]:focus { outline: none; }
+
+/* ---------- What an answer cost or won ---------- */
+.fb-stakes { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-weight: 700; font-size: 14.5px; color: var(--bad-ink); }
+.fb-stakes.hit { color: var(--ok-ink); }

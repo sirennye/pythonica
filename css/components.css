@@ -552,17 +552,16 @@ kbd {
   to { transform: translateY(0); opacity: 1; }
 }
 .fb.good {
-  background: var(--okbg);
-  border: 1.5px solid var(--ok);
-  color: #064E3B;
+  background: color-mix(in srgb, var(--ok) 7%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--ok) 50%, var(--line));
+  color: var(--ink);
 }
-[data-theme="dark"] .fb.good { color: #A7F3D0; }
+/* A wrong answer keeps its red on the badge and the heading; the explanation reads in calm ink */
 .fb.bad {
-  background: var(--badbg);
-  border: 1.5px solid var(--bad);
-  color: #7F1D1D;
+  background: color-mix(in srgb, var(--bad) 5%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--bad) 40%, var(--line));
+  color: var(--ink);
 }
-[data-theme="dark"] .fb.bad { color: #FECACA; }
 .fb.neutral {
   background: var(--surface2);
   border: 1.5px solid var(--line);
@@ -595,12 +594,10 @@ kbd {
 .fb-badge.good { background: rgba(16, 185, 129, 0.18); color: var(--ok-ink); border: 1px solid rgba(16, 185, 129, 0.35); }
 .fb-badge.bad { background: rgba(239, 68, 68, 0.18); color: var(--bad-ink); border: 1px solid rgba(239, 68, 68, 0.35); }
 .fb-why-box {
-  margin-top: 8px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
 }
 .fb-why-title {
   font-weight: 800;
