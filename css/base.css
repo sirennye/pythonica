@@ -4,7 +4,7 @@
   --bg: #F8F9FA;
   --bg-gradient: radial-gradient(100% 120% at 50% 0%, #FFFFFF 0%, #F1F4F8 100%);
   --surface: #FFFFFF;
-  --surface-glass: rgba(255, 255, 255, 0.88);
+  --surface-glass: rgba(255, 255, 255, 0.72);
   --surface2: #F1F3F7;
   --surface3: #E6EAF0;
   --line: #E2E6EE;
@@ -60,7 +60,7 @@
   --bg: #0B0F17;
   --bg-gradient: radial-gradient(100% 120% at 50% 0%, #111827 0%, #070A0F 100%);
   --surface: #141B26;
-  --surface-glass: rgba(20, 27, 38, 0.88);
+  --surface-glass: rgba(20, 27, 38, 0.7);
   --surface2: #1D2635;
   --surface3: #273346;
   --line: #263345;
@@ -259,3 +259,5 @@ button { font: inherit; color: inherit; }
   text-transform: uppercase;
   color: var(--muted);
 }
+/* Line icons of the interface: one stroke, colour from the text */
+.li { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex-shrink: 0; }

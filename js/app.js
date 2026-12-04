@@ -110,7 +110,8 @@
   function catOf(id) { return GEN.byId(id); }
   function worldColor(cat) { var w = WORLDS.worldOfCat(cat); return w ? w.cor : 'var(--mix)'; }
   function sig(q) { return q.prompt + '|' + (q.code || q.sol || []).join('\n') + '|' + (q.files ? JSON.stringify(q.files) : ''); }
-  function icon(n, s) { return PIXEL_ASSETS.renderPixelIcon(n, s || 16); }
+  // Interface glyphs are line icons; anything without one (hats, auras, rewards) stays pixel art
+  function icon(n, s) { return LINE_ICONS.has(n) ? LINE_ICONS.render(n, s || 16) : PIXEL_ASSETS.renderPixelIcon(n, s || 16); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   // Syntax Highlighter (One Dark)
@@ -163,7 +164,7 @@
     Object.keys(files).forEach(function (name) {
       var txt = files[name], lines = txt.split('\n');
       if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-      h += '<figure class="file-card"><figcaption>' + GAME_ART.icon('file', 16) + '<span class="mono">' + esc(name) + '</span><span class="muted">' + plural(lines.length, 'linha', 'linhas') + '</span></figcaption>';
+      h += '<figure class="file-card"><figcaption>' + icon('file', 16) + '<span class="mono">' + esc(name) + '</span><span class="muted">' + plural(lines.length, 'linha', 'linhas') + '</span></figcaption>';
       h += '<pre class="file-body">' + lines.map(function (l, i) { return '<span class="fl"><span class="fn">' + (i + 1) + '</span>' + esc(l) + (i < lines.length - 1 || /\n$/.test(txt) ? '<span class="nl" title="mudança de linha (\\n)">↵</span>' : '') + '</span>'; }).join('') + '</pre></figure>';
     });
     return h + '</div>';
@@ -396,7 +397,7 @@
     h += outRow('train', icon('lightning', 20), 'Treino livre', 'Escolhe um tema e treina sem corações.');
     h += outRow('mix', icon('dice', 20), 'Treino rápido', 'Perguntas de todos os temas, umas atrás das outras.');
     h += outRow('erros', icon('target', 20), 'Rever erros', S.errs.length ? plural(S.errs.length, 'pergunta guardada', 'perguntas guardadas') + '. Cada acerto tira uma da lista.' : 'Sem erros pendentes. Os que falhares ficam aqui.', !S.errs.length);
-    h += outRow('book', GAME_ART.icon('book', 20), 'Livro de Feitiços', Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lições lidas.');
+    h += outRow('book', icon('book', 20), 'Livro de Feitiços', Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lições lidas.');
     h += outRow('progress', icon('medal', 20), 'Progresso', S.total ? S.total + ' respostas · ' + Math.round(S.right / S.total * 100) + '% certas.' : 'A tua mestria em cada conceito.');
     h += '</div></section>';
 
@@ -457,7 +458,7 @@
     var l = LESSONS.get(id), c = MISC.concept(id);
     if (!l) return c ? '<div class="lesson"><h3>' + esc(c.label) + '</h3><p>' + esc(c.tip) + '</p></div>' : '';
     var h = '<article class="lesson">';
-    h += '<h3>' + GAME_ART.icon('book', 18) + ' ' + esc(l.titulo) + '</h3>';
+    h += '<h3>' + icon('book', 18) + ' ' + esc(l.titulo) + '</h3>';
     h += '<p>' + esc(l.ideia) + '</p>';
     h += codeHTML(l.codigo);
     if (l.saida) h += '<div class="lesson-out"><span class="lbl">No ecrã</span><pre class="mono">' + esc(l.saida) + '</pre></div>';
@@ -639,13 +640,13 @@
     h += '<div class="qhead"><span class="pill" style="--c:' + worldColor(q.cat) + '">' + (w ? esc(w.nome) : 'Mix') + '</span>';
     h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(r && r.type === 'level' ? WORLDS.level(r.lv).nome : c.nome) + '</span>';
     if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad-ink);border-color:rgba(239,68,68,0.2);">Revisão de erro</span>';
-    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
-    else if (r && r.type === 'boss' && !V.done && (!r.bossHint || r.hintOpen)) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (só 1 por luta)') + '</button>';
+    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
+    else if (r && r.type === 'boss' && !V.done && (!r.bossHint || r.hintOpen)) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (só 1 por luta)') + '</button>';
     h += '</div>';
     if (r && r.hintOpen && !V.done) {
       var cc = MISC.concept(q.concept);
       var said = r.hintMsg ? '<b>' + esc(r.hintMsg) + '</b> ' : '';
-      if (cc || said) h += '<div class="hint-box">' + GAME_ART.icon('bulb', 16) + ' <span>' + said + (cc ? esc(cc.tip) : '') + '</span></div>';
+      if (cc || said) h += '<div class="hint-box">' + icon('bulb', 16) + ' <span>' + said + (cc ? esc(cc.tip) : '') + '</span></div>';
     }
     return h;
   }
@@ -667,7 +668,7 @@
   }
   function whyBox(q, ok) {
     var h = '<div class="fb-why-box"><div class="fb-why-title">' + icon('info') + ' Explicação:</div><p style="line-height:1.6;margin:0;">' + esc(q.why) + '</p>';
-    if (!ok && LESSONS.has(q.concept)) h += '<button class="linkbtn lesson-link" data-act="lesson" data-id="' + q.concept + '">' + GAME_ART.icon('book', 14) + ' Rever a lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
+    if (!ok && LESSONS.has(q.concept)) h += '<button class="linkbtn lesson-link" data-act="lesson" data-id="' + q.concept + '">' + icon('book', 14) + ' Rever a lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
     return h + '</div>';
   }
   function fbHead(ok, okTxt, badTxt) {
@@ -784,14 +785,23 @@
         h += '<p class="muted">' + (Q_PER_LEVEL - r.errors) + ' de ' + Q_PER_LEVEL + ' certas' + (r.hints ? ' · ' + plural(r.hints, 'pista usada', 'pistas usadas') : '') + ' · +' + r.bonus + ' XP de bónus' + (r.best > r.stars ? ' · o teu recorde continua a ser ' + r.best + ' estrelas' : '') + '</p>';
         if (r.unlocked) h += '<p class="end-unlock">' + icon('star') + ' ' + esc(r.unlocked) + '</p>';
       } else {
-        h += '<div class="end-stars">' + GAME_ART.icon('heart_off', 48) + '</div><h2>Ficaste sem corações</h2>';
-        h += '<p class="muted">Não faz mal: revê a lição e tenta outra vez. As perguntas são novas em cada tentativa.</p>';
+        var right = r.marks.filter(Boolean).length, asked = r.marks.length;
+        h += '<div class="end-mascot"><span class="pixel-avatar-svg">' + PIXEL_ASSETS.renderPixelAvatar(S.avatar, 64) + '</span><p class="speech-bubble">' + esc(lostLine(right, asked)) + '</p></div>';
+        h += '<h2>Acertaste ' + right + ' de ' + asked + '</h2>';
+        h += '<p class="muted">Os corações acabaram antes do fim. As perguntas são novas em cada tentativa.</p>';
       }
       h += '<div class="row" style="gap:12px;justify-content:center;margin-top:18px;">';
       var nx = nextStep();
-      if (won && nx) h += '<button class="btn primary" data-act="' + (nx.kind === 'level' ? 'level' : 'boss') + '" data-id="' + nx.id + '">' + (nx.kind === 'level' ? 'Próximo: ' + esc(WORLDS.level(nx.id).nome) : 'Enfrentar ' + esc(nx.w.boss.nome)) + ' ' + icon('arrow_right') + '</button>';
-      h += '<button class="btn ' + (won && nx ? 'ghost' : 'primary') + '" data-act="begin" data-id="' + n.id + '">' + (won ? 'Repetir' : 'Tentar outra vez') + '</button>';
-      levelConcepts(n).forEach(function (id) { if (LESSONS.has(id)) h += '<button class="btn ghost" data-act="lesson" data-id="' + id + '">Lição: ' + esc(LESSONS.get(id).titulo) + '</button>'; });
+      if (won) {
+        if (nx) h += '<button class="btn primary" data-act="' + (nx.kind === 'level' ? 'level' : 'boss') + '" data-id="' + nx.id + '">' + (nx.kind === 'level' ? 'Próximo: ' + esc(WORLDS.level(nx.id).nome) : 'Enfrentar ' + esc(nx.w.boss.nome)) + ' ' + icon('arrow_right') + '</button>';
+        h += '<button class="btn ' + (nx ? 'ghost' : 'primary') + '" data-act="begin" data-id="' + n.id + '">Repetir</button>';
+        levelConcepts(n).forEach(function (id) { if (LESSONS.has(id)) h += '<button class="btn ghost" data-act="lesson" data-id="' + id + '">Lição: ' + esc(LESSONS.get(id).titulo) + '</button>'; });
+      } else {
+        h += '<button class="btn primary" data-act="begin" data-id="' + n.id + '">Tentar outra vez</button>';
+        var weak = mostMissed(r.wrong) || levelConcepts(n)[0], weakCat = weak && conceptCat(weak), wc = MISC.concept(weak);
+        if (weakCat) h += '<button class="btn ghost" data-act="cc" data-cat="' + weakCat + '" data-id="' + weak + '">Treinar: ' + esc(wc ? wc.label : 'este conceito') + '</button>';
+        if (LESSONS.has(weak)) h += '<button class="btn ghost" data-act="lesson" data-id="' + weak + '">Ler a lição</button>';
+      }
       h += '<button class="btn ghost" data-act="home">Mapa</button></div></div>';
     } else {
       var beat = r.hp <= 0;
@@ -811,22 +821,40 @@
       h += '<button class="btn ghost" data-act="home">Mapa</button></div></div>';
     }
     if (r.wrong.length) {
-      h += '<section class="sec"><h2>As que falhaste (' + r.wrong.length + ')</h2>';
-      r.wrong.forEach(function (q) { h += wrongHTML(q); });
+      var count = {};
+      r.wrong.forEach(function (w) { count[w.q.why] = (count[w.q.why] || 0) + 1; });
+      h += '<section class="sec"><h2>Para rever (' + r.wrong.length + ')</h2>';
+      Object.keys(count).forEach(function (why) {
+        if (count[why] > 1) h += '<div class="rev-common"><b>A ideia em comum</b> <span class="muted">(explica ' + count[why] + ' destas)</span><p>' + esc(why) + '</p></div>';
+      });
+      r.wrong.forEach(function (w) { h += wrongHTML(w.q, w.mine, count[w.q.why] > 1); });
       h += '</section>';
     }
     return h;
   }
-  function wrongHTML(q) {
+  // A kind word from the mascot after a lost level, based on how far the student got
+  function lostLine(right, asked) {
+    if (!right) return 'Começar custa a todos. Lê a lição comigo e tentamos outra vez.';
+    if (asked - right <= 3 && right >= 3) return 'Estiveste mesmo perto! Mais uma tentativa e passas.';
+    return 'Já tens ' + right + (right === 1 ? ' certa' : ' certas') + '. Vamos ver as que faltaram.';
+  }
+  // The concept the student missed most in this run
+  function mostMissed(wrong) {
+    var c = {}, best = null;
+    wrong.forEach(function (w) { var k = w.q.concept; if (!k) return; c[k] = (c[k] || 0) + 1; if (!best || c[k] > c[best]) best = k; });
+    return best;
+  }
+  function wrongHTML(q, mine, sharedWhy) {
     var h = '<div class="rev"><p style="font-weight:700;font-size:16px;">' + esc(q.prompt) + '</p>';
     if (q.files) h += filesHTML(q.files);
     if (q.code && q.kind !== 'order') h += codeHTML(q.code);
     if (q.target !== undefined && (q.kind === 'fill' || !q.code)) h += '<div class="target"><span class="lbl">' + (q.kind === 'fill' ? 'Resultado pretendido no ecrã' : 'Resultado no ecrã') + '</span><pre class="mono">' + esc(q.target) + '</pre></div>';
     var ans = q.kind === 'mc' ? q.opts[q.ans] : q.kind === 'order' || q.kind === 'self' ? null : q.answer;
-    if (ans !== null && ans !== undefined) h += '<div><div class="lbl">Resposta certa</div><div class="mono good" style="white-space:pre-wrap;">' + esc(ans) + '</div></div>';
-    if (q.kind === 'order' || q.kind === 'self') h += '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
-    h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
-    if (LESSONS.has(q.concept)) h += '<button class="linkbtn" data-act="lesson" data-id="' + q.concept + '">' + GAME_ART.icon('book', 14) + ' Lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
+    var mineHTML = mine && mine.trim() ? '<div><div class="lbl">A tua resposta</div><div class="mono mine rev-ans">' + esc(mine) + '</div></div>' : '';
+    if (ans !== null && ans !== undefined) h += '<div class="rev-pair">' + mineHTML + '<div><div class="lbl">Resposta certa</div><div class="mono good rev-ans">' + esc(ans) + '</div></div></div>';
+    if (q.kind === 'order' || q.kind === 'self') h += (mineHTML ? '<div class="rev-pair">' + mineHTML + '</div>' : '') + '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
+    if (!sharedWhy) h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
+    if (LESSONS.has(q.concept)) h += '<button class="linkbtn" data-act="lesson" data-id="' + q.concept + '">' + icon('book', 14) + ' Lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
     return h + '</div>';
   }
 
@@ -836,6 +864,7 @@
     app.innerHTML = s === 'home' ? renderHome() : s === 'lesson' ? renderLesson() : s === 'book' ? renderBook() : s === 'train' ? renderTrain() :
       s === 'progress' ? renderProgress() : s === 'end' ? renderEnd() : s === 'bossintro' ? renderBossIntro() : renderQ();
     updateNavAvatar();
+    setScene();
     if (s === 'home') Array.prototype.forEach.call(app.querySelectorAll('.trail'), function (t) {
       var here = t.querySelector('.node.open') || t.querySelector('li.done:last-of-type .node');
       if (here && t.scrollWidth > t.clientWidth) t.scrollLeft = here.parentNode.offsetLeft - (t.clientWidth - here.parentNode.offsetWidth) / 2;
@@ -857,6 +886,19 @@
     var by = Math.min(fr.top - 16, nr.bottom - vh + 24);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' });
+  }
+  // The backdrop takes the colour of the world the student is in (or heading to, on the map)
+  function sceneWorld() {
+    var s = V.screen, r = V.run;
+    if (r) return WORLDS.world(r.type === 'level' ? WORLDS.level(r.lv).world : r.w);
+    if (s === 'lesson' && V.lessonFor) return WORLDS.world(WORLDS.level(V.lessonFor).world);
+    if (s === 'bossintro' && V.bossFor) return WORLDS.world(V.bossFor);
+    if (s === 'home') { var st = nextStep(); return st ? st.w : WORLDS.LIST[WORLDS.LIST.length - 1]; }
+    return null;
+  }
+  function setScene() {
+    var w = sceneWorld();
+    document.documentElement.style.setProperty('--scene', w ? w.cor : 'var(--primary)');
   }
   function show(screen) {
     V.screen = screen; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1046,7 +1088,7 @@
   // ---------- Answers ----------
   function after(q, val) {
     V.done = true; V.confirmExit = false;
-    if (V.run) { V.run.marks[V.run.i] = val === 1; if (val < 1) V.run.wrong.push(q); }
+    if (V.run) { V.run.marks[V.run.i] = val === 1; if (val < 1) V.run.wrong.push({ q: q, mine: myAnswer(q) }); }
     record(q, val);
     render();
   }
@@ -1084,6 +1126,13 @@
     for (var i = cut - 1; i > 0; i--) if ('(,= '.indexOf(a[i]) >= 0) { edge = i; break; }
     if (edge > 0) cut = edge + 1;
     return { fill: a.slice(0, cut), msg: (q.kind === 'fill' ? 'Comecei a linha por ti' : 'Comecei a resposta por ti') + ': falta o resto.' };
+  }
+  // What the student actually answered, to show beside the right answer in the review
+  function myAnswer(q) {
+    if (q.kind === 'mc') return V.pick !== null && V.pick !== undefined ? q.opts[V.pick] : '';
+    if (q.kind === 'input' || q.kind === 'fill') return V.answer || '';
+    if (q.kind === 'order') return V.order.map(function (id) { var p = byPiece(q, id); return p ? p.text : ''; }).join('\n');
+    return V.draft || '';
   }
   function choose(i) {
     var q = V.q; if (V.done || q.kind !== 'mc' || (V.elim || []).indexOf(i) >= 0) return;
@@ -1147,8 +1196,8 @@
     h += '<button class="icon-btn" data-act="close-customizer" title="Fechar">' + icon('close') + '</button></div>';
     h += '<div class="customizer-body"><div class="customizer-preview-box">';
     h += '<div class="preview-avatar-large" id="modalPreviewAvatar">' + PIXEL_ASSETS.renderPixelAvatar(cfg, 96) + '</div>';
-    h += '<div id="modalPreviewName" style="margin-top:12px;font-weight:800;font-size:16px;">' + esc(cfg.name) + '</div>';
-    h += '<span class="pixel-level-badge" style="margin-top:6px;">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' ' + esc(LEVELS[curLvl][1]) + '</span></div>';
+    h += '<div class="preview-meta"><div id="modalPreviewName" class="preview-name">' + esc(cfg.name) + '</div>';
+    h += '<span class="pixel-level-badge">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' ' + esc(LEVELS[curLvl][1]) + '</span></div></div>';
     h += '<div style="display:flex;flex-direction:column;"><div class="customizer-tabs" role="tablist">';
     [['base', 'tab_base', 'Personagem'], ['hat', 'tab_hat', 'Chapéus'], ['aura', 'tab_aura', 'Auras'], ['color', 'tab_color', 'Cores']].forEach(function (t) {
       h += '<button class="customizer-tab-btn' + (tab === t[0] ? ' active' : '') + '" role="tab" id="tab-' + t[0] + '" aria-controls="panel-' + t[0] + '" aria-selected="' + (tab === t[0]) + '" tabindex="' + (tab === t[0] ? 0 : -1) + '" data-act="tab-customizer" data-tab="' + t[0] + '">' + icon(t[1]) + ' ' + t[2] + '</button>';
@@ -1156,26 +1205,26 @@
     h += '</div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-base" id="panel-base" style="' + (tab === 'base' ? '' : 'display:none;') + '"><div class="customizer-section-title">Escolhe o teu Personagem Base</div><div class="selector-grid">';
     BASES.forEach(function (b) {
-      h += '<button class="select-item-btn' + (cfg.base === b.id ? ' selected' : '') + '" data-act="set-base" data-val="' + b.id + '"><div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">' + PIXEL_ASSETS.renderPixelAvatar({ base: b.id, hat: 'none', aura: 'none', color: cfg.color || '#4F46E5' }, 28) + '</div><span>' + esc(b.name) + '</span></button>';
+      h += '<button class="select-item-btn' + (cfg.base === b.id ? ' selected' : '') + '" data-act="set-base" data-val="' + b.id + '" aria-pressed="' + (cfg.base === b.id) + '"><div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">' + PIXEL_ASSETS.renderPixelAvatar({ base: b.id, hat: 'none', aura: 'none', color: cfg.color || '#4F46E5' }, 28) + '</div><span>' + esc(b.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-hat" id="panel-hat" style="' + (tab === 'hat' ? '' : 'display:none;') + '"><div class="customizer-section-title">Chapéus & Acessórios</div><div class="selector-grid">';
     HATS.forEach(function (ht) {
       var locked = curLvl < ht.reqLvl;
-      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '"' + (locked ? ' disabled title="Desbloqueia com o título ' + esc(LEVELS[ht.reqLvl][1]) + ' (' + LEVELS[ht.reqLvl][0] + ' XP)"' : '') + '>';
+      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '" aria-pressed="' + (cfg.hat === ht.id) + '"' + (locked ? ' disabled title="Desbloqueia com o título ' + esc(LEVELS[ht.reqLvl][1]) + ' (' + LEVELS[ht.reqLvl][0] + ' XP)"' : '') + '>';
       if (locked) h += '<span class="lock-badge">' + LEVELS[ht.reqLvl][0] + ' XP</span>';
       h += '<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('hat_' + ht.id, 24) + '</div><span>' + esc(ht.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-aura" id="panel-aura" style="' + (tab === 'aura' ? '' : 'display:none;') + '"><div class="customizer-section-title">Efeito de Aura Mágica</div><div class="selector-grid">';
     AURAS.forEach(function (au) {
-      h += '<button class="select-item-btn' + (cfg.aura === au.id ? ' selected' : '') + '" data-act="set-aura" data-val="' + au.id + '"><div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('aura_' + au.id, 24) + '</div><span>' + esc(au.name) + '</span></button>';
+      h += '<button class="select-item-btn' + (cfg.aura === au.id ? ' selected' : '') + '" data-act="set-aura" data-val="' + au.id + '" aria-pressed="' + (cfg.aura === au.id) + '"><div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('aura_' + au.id, 24) + '</div><span>' + esc(au.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-color" id="panel-color" style="' + (tab === 'color' ? '' : 'display:none;') + '"><div class="customizer-section-title">Cor da Roupa / Destaque</div><div class="color-swatches">';
     COLORS_LIST.forEach(function (c) { h += '<button class="color-swatch-btn' + (cfg.color === c ? ' selected' : '') + '" style="background:' + c + ';" data-act="set-color" data-val="' + c + '" aria-label="' + COLOR_NAMES[c] + '" aria-pressed="' + (cfg.color === c) + '"></button>'; });
     h += '</div></div></div></div>';
-    h += '<div class="row" style="margin-top:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;">';
+    h += '<div class="row customizer-actions">';
     h += '<button class="btn ghost" data-act="randomize-avatar" style="display:inline-flex;align-items:center;gap:6px;">' + icon('dice') + ' Aleatório</button>';
     h += '<div class="row" style="gap:10px;"><button class="btn ghost" data-act="close-customizer">Cancelar</button><button class="btn primary" data-act="save-avatar">Guardar e equipar</button></div></div>';
     h += '</div></div>';
