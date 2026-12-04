@@ -784,14 +784,23 @@
         h += '<p class="muted">' + (Q_PER_LEVEL - r.errors) + ' de ' + Q_PER_LEVEL + ' certas' + (r.hints ? ' · ' + plural(r.hints, 'pista usada', 'pistas usadas') : '') + ' · +' + r.bonus + ' XP de bónus' + (r.best > r.stars ? ' · o teu recorde continua a ser ' + r.best + ' estrelas' : '') + '</p>';
         if (r.unlocked) h += '<p class="end-unlock">' + icon('star') + ' ' + esc(r.unlocked) + '</p>';
       } else {
-        h += '<div class="end-stars">' + GAME_ART.icon('heart_off', 48) + '</div><h2>Ficaste sem corações</h2>';
-        h += '<p class="muted">Não faz mal: revê a lição e tenta outra vez. As perguntas são novas em cada tentativa.</p>';
+        var right = r.marks.filter(Boolean).length, asked = r.marks.length;
+        h += '<div class="end-mascot"><span class="pixel-avatar-svg">' + PIXEL_ASSETS.renderPixelAvatar(S.avatar, 64) + '</span><p class="speech-bubble">' + esc(lostLine(right, asked)) + '</p></div>';
+        h += '<h2>Acertaste ' + right + ' de ' + asked + '</h2>';
+        h += '<p class="muted">Os corações acabaram antes do fim. As perguntas são novas em cada tentativa.</p>';
       }
       h += '<div class="row" style="gap:12px;justify-content:center;margin-top:18px;">';
       var nx = nextStep();
-      if (won && nx) h += '<button class="btn primary" data-act="' + (nx.kind === 'level' ? 'level' : 'boss') + '" data-id="' + nx.id + '">' + (nx.kind === 'level' ? 'Próximo: ' + esc(WORLDS.level(nx.id).nome) : 'Enfrentar ' + esc(nx.w.boss.nome)) + ' ' + icon('arrow_right') + '</button>';
-      h += '<button class="btn ' + (won && nx ? 'ghost' : 'primary') + '" data-act="begin" data-id="' + n.id + '">' + (won ? 'Repetir' : 'Tentar outra vez') + '</button>';
-      levelConcepts(n).forEach(function (id) { if (LESSONS.has(id)) h += '<button class="btn ghost" data-act="lesson" data-id="' + id + '">Lição: ' + esc(LESSONS.get(id).titulo) + '</button>'; });
+      if (won) {
+        if (nx) h += '<button class="btn primary" data-act="' + (nx.kind === 'level' ? 'level' : 'boss') + '" data-id="' + nx.id + '">' + (nx.kind === 'level' ? 'Próximo: ' + esc(WORLDS.level(nx.id).nome) : 'Enfrentar ' + esc(nx.w.boss.nome)) + ' ' + icon('arrow_right') + '</button>';
+        h += '<button class="btn ' + (nx ? 'ghost' : 'primary') + '" data-act="begin" data-id="' + n.id + '">Repetir</button>';
+        levelConcepts(n).forEach(function (id) { if (LESSONS.has(id)) h += '<button class="btn ghost" data-act="lesson" data-id="' + id + '">Lição: ' + esc(LESSONS.get(id).titulo) + '</button>'; });
+      } else {
+        h += '<button class="btn primary" data-act="begin" data-id="' + n.id + '">Tentar outra vez</button>';
+        var weak = mostMissed(r.wrong) || levelConcepts(n)[0], weakCat = weak && conceptCat(weak), wc = MISC.concept(weak);
+        if (weakCat) h += '<button class="btn ghost" data-act="cc" data-cat="' + weakCat + '" data-id="' + weak + '">Treinar: ' + esc(wc ? wc.label : 'este conceito') + '</button>';
+        if (LESSONS.has(weak)) h += '<button class="btn ghost" data-act="lesson" data-id="' + weak + '">Ler a lição</button>';
+      }
       h += '<button class="btn ghost" data-act="home">Mapa</button></div></div>';
     } else {
       var beat = r.hp <= 0;
@@ -811,21 +820,39 @@
       h += '<button class="btn ghost" data-act="home">Mapa</button></div></div>';
     }
     if (r.wrong.length) {
-      h += '<section class="sec"><h2>As que falhaste (' + r.wrong.length + ')</h2>';
-      r.wrong.forEach(function (q) { h += wrongHTML(q); });
+      var count = {};
+      r.wrong.forEach(function (w) { count[w.q.why] = (count[w.q.why] || 0) + 1; });
+      h += '<section class="sec"><h2>Para rever (' + r.wrong.length + ')</h2>';
+      Object.keys(count).forEach(function (why) {
+        if (count[why] > 1) h += '<div class="rev-common"><b>A ideia em comum</b> <span class="muted">(explica ' + count[why] + ' destas)</span><p>' + esc(why) + '</p></div>';
+      });
+      r.wrong.forEach(function (w) { h += wrongHTML(w.q, w.mine, count[w.q.why] > 1); });
       h += '</section>';
     }
     return h;
   }
-  function wrongHTML(q) {
+  // A kind word from the mascot after a lost level, based on how far the student got
+  function lostLine(right, asked) {
+    if (!right) return 'Começar custa a todos. Lê a lição comigo e tentamos outra vez.';
+    if (asked - right <= 3 && right >= 3) return 'Estiveste mesmo perto! Mais uma tentativa e passas.';
+    return 'Já tens ' + right + (right === 1 ? ' certa' : ' certas') + '. Vamos ver as que faltaram.';
+  }
+  // The concept the student missed most in this run
+  function mostMissed(wrong) {
+    var c = {}, best = null;
+    wrong.forEach(function (w) { var k = w.q.concept; if (!k) return; c[k] = (c[k] || 0) + 1; if (!best || c[k] > c[best]) best = k; });
+    return best;
+  }
+  function wrongHTML(q, mine, sharedWhy) {
     var h = '<div class="rev"><p style="font-weight:700;font-size:16px;">' + esc(q.prompt) + '</p>';
     if (q.files) h += filesHTML(q.files);
     if (q.code && q.kind !== 'order') h += codeHTML(q.code);
     if (q.target !== undefined && (q.kind === 'fill' || !q.code)) h += '<div class="target"><span class="lbl">' + (q.kind === 'fill' ? 'Resultado pretendido no ecrã' : 'Resultado no ecrã') + '</span><pre class="mono">' + esc(q.target) + '</pre></div>';
     var ans = q.kind === 'mc' ? q.opts[q.ans] : q.kind === 'order' || q.kind === 'self' ? null : q.answer;
-    if (ans !== null && ans !== undefined) h += '<div><div class="lbl">Resposta certa</div><div class="mono good" style="white-space:pre-wrap;">' + esc(ans) + '</div></div>';
-    if (q.kind === 'order' || q.kind === 'self') h += '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
-    h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
+    var mineHTML = mine && mine.trim() ? '<div><div class="lbl">A tua resposta</div><div class="mono mine rev-ans">' + esc(mine) + '</div></div>' : '';
+    if (ans !== null && ans !== undefined) h += '<div class="rev-pair">' + mineHTML + '<div><div class="lbl">Resposta certa</div><div class="mono good rev-ans">' + esc(ans) + '</div></div></div>';
+    if (q.kind === 'order' || q.kind === 'self') h += (mineHTML ? '<div class="rev-pair">' + mineHTML + '</div>' : '') + '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
+    if (!sharedWhy) h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
     if (LESSONS.has(q.concept)) h += '<button class="linkbtn" data-act="lesson" data-id="' + q.concept + '">' + GAME_ART.icon('book', 14) + ' Lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
     return h + '</div>';
   }
@@ -1046,7 +1073,7 @@
   // ---------- Answers ----------
   function after(q, val) {
     V.done = true; V.confirmExit = false;
-    if (V.run) { V.run.marks[V.run.i] = val === 1; if (val < 1) V.run.wrong.push(q); }
+    if (V.run) { V.run.marks[V.run.i] = val === 1; if (val < 1) V.run.wrong.push({ q: q, mine: myAnswer(q) }); }
     record(q, val);
     render();
   }
@@ -1084,6 +1111,13 @@
     for (var i = cut - 1; i > 0; i--) if ('(,= '.indexOf(a[i]) >= 0) { edge = i; break; }
     if (edge > 0) cut = edge + 1;
     return { fill: a.slice(0, cut), msg: (q.kind === 'fill' ? 'Comecei a linha por ti' : 'Comecei a resposta por ti') + ': falta o resto.' };
+  }
+  // What the student actually answered, to show beside the right answer in the review
+  function myAnswer(q) {
+    if (q.kind === 'mc') return V.pick !== null && V.pick !== undefined ? q.opts[V.pick] : '';
+    if (q.kind === 'input' || q.kind === 'fill') return V.answer || '';
+    if (q.kind === 'order') return V.order.map(function (id) { var p = byPiece(q, id); return p ? p.text : ''; }).join('\n');
+    return V.draft || '';
   }
   function choose(i) {
     var q = V.q; if (V.done || q.kind !== 'mc' || (V.elim || []).indexOf(i) >= 0) return;

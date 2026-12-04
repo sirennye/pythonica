@@ -312,3 +312,12 @@
 /* ---------- What an answer cost or won ---------- */
 .fb-stakes { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-weight: 700; font-size: 14.5px; color: var(--bad-ink); }
 .fb-stakes.hit { color: var(--ok-ink); }
+
+/* ---------- A lost level: the mascot speaks first, then what went right ---------- */
+.end-mascot { display: flex; align-items: center; gap: 16px; margin: 4px 0; text-align: left; }
+.end-mascot .pixel-avatar-svg { width: 64px; height: 64px; flex-shrink: 0; }
+.end-mascot .speech-bubble { margin-left: 10px; max-width: 34ch; }
+.rev-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 16px; }
+.rev-ans { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rev-common { padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-glass); border: 1px solid var(--line); }
+.rev-common p { margin-top: 6px; line-height: 1.55; color: var(--ink2); }
