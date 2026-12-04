@@ -1147,8 +1147,8 @@
     h += '<button class="icon-btn" data-act="close-customizer" title="Fechar">' + icon('close') + '</button></div>';
     h += '<div class="customizer-body"><div class="customizer-preview-box">';
     h += '<div class="preview-avatar-large" id="modalPreviewAvatar">' + PIXEL_ASSETS.renderPixelAvatar(cfg, 96) + '</div>';
-    h += '<div id="modalPreviewName" style="margin-top:12px;font-weight:800;font-size:16px;">' + esc(cfg.name) + '</div>';
-    h += '<span class="pixel-level-badge" style="margin-top:6px;">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' ' + esc(LEVELS[curLvl][1]) + '</span></div>';
+    h += '<div class="preview-meta"><div id="modalPreviewName" class="preview-name">' + esc(cfg.name) + '</div>';
+    h += '<span class="pixel-level-badge">' + PIXEL_ASSETS.renderLevelIcon(curLvl, 18) + ' ' + esc(LEVELS[curLvl][1]) + '</span></div></div>';
     h += '<div style="display:flex;flex-direction:column;"><div class="customizer-tabs" role="tablist">';
     [['base', 'tab_base', 'Personagem'], ['hat', 'tab_hat', 'Chapéus'], ['aura', 'tab_aura', 'Auras'], ['color', 'tab_color', 'Cores']].forEach(function (t) {
       h += '<button class="customizer-tab-btn' + (tab === t[0] ? ' active' : '') + '" role="tab" id="tab-' + t[0] + '" aria-controls="panel-' + t[0] + '" aria-selected="' + (tab === t[0]) + '" tabindex="' + (tab === t[0] ? 0 : -1) + '" data-act="tab-customizer" data-tab="' + t[0] + '">' + icon(t[1]) + ' ' + t[2] + '</button>';
@@ -1156,26 +1156,26 @@
     h += '</div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-base" id="panel-base" style="' + (tab === 'base' ? '' : 'display:none;') + '"><div class="customizer-section-title">Escolhe o teu Personagem Base</div><div class="selector-grid">';
     BASES.forEach(function (b) {
-      h += '<button class="select-item-btn' + (cfg.base === b.id ? ' selected' : '') + '" data-act="set-base" data-val="' + b.id + '"><div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">' + PIXEL_ASSETS.renderPixelAvatar({ base: b.id, hat: 'none', aura: 'none', color: cfg.color || '#4F46E5' }, 28) + '</div><span>' + esc(b.name) + '</span></button>';
+      h += '<button class="select-item-btn' + (cfg.base === b.id ? ' selected' : '') + '" data-act="set-base" data-val="' + b.id + '" aria-pressed="' + (cfg.base === b.id) + '"><div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;">' + PIXEL_ASSETS.renderPixelAvatar({ base: b.id, hat: 'none', aura: 'none', color: cfg.color || '#4F46E5' }, 28) + '</div><span>' + esc(b.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-hat" id="panel-hat" style="' + (tab === 'hat' ? '' : 'display:none;') + '"><div class="customizer-section-title">Chapéus & Acessórios</div><div class="selector-grid">';
     HATS.forEach(function (ht) {
       var locked = curLvl < ht.reqLvl;
-      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '"' + (locked ? ' disabled title="Desbloqueia com o título ' + esc(LEVELS[ht.reqLvl][1]) + ' (' + LEVELS[ht.reqLvl][0] + ' XP)"' : '') + '>';
+      h += '<button class="select-item-btn' + (cfg.hat === ht.id ? ' selected' : '') + '" data-act="set-hat" data-val="' + ht.id + '" aria-pressed="' + (cfg.hat === ht.id) + '"' + (locked ? ' disabled title="Desbloqueia com o título ' + esc(LEVELS[ht.reqLvl][1]) + ' (' + LEVELS[ht.reqLvl][0] + ' XP)"' : '') + '>';
       if (locked) h += '<span class="lock-badge">' + LEVELS[ht.reqLvl][0] + ' XP</span>';
       h += '<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('hat_' + ht.id, 24) + '</div><span>' + esc(ht.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-aura" id="panel-aura" style="' + (tab === 'aura' ? '' : 'display:none;') + '"><div class="customizer-section-title">Efeito de Aura Mágica</div><div class="selector-grid">';
     AURAS.forEach(function (au) {
-      h += '<button class="select-item-btn' + (cfg.aura === au.id ? ' selected' : '') + '" data-act="set-aura" data-val="' + au.id + '"><div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('aura_' + au.id, 24) + '</div><span>' + esc(au.name) + '</span></button>';
+      h += '<button class="select-item-btn' + (cfg.aura === au.id ? ' selected' : '') + '" data-act="set-aura" data-val="' + au.id + '" aria-pressed="' + (cfg.aura === au.id) + '"><div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;">' + icon('aura_' + au.id, 24) + '</div><span>' + esc(au.name) + '</span></button>';
     });
     h += '</div></div>';
     h += '<div class="customizer-panel" role="tabpanel" aria-labelledby="tab-color" id="panel-color" style="' + (tab === 'color' ? '' : 'display:none;') + '"><div class="customizer-section-title">Cor da Roupa / Destaque</div><div class="color-swatches">';
     COLORS_LIST.forEach(function (c) { h += '<button class="color-swatch-btn' + (cfg.color === c ? ' selected' : '') + '" style="background:' + c + ';" data-act="set-color" data-val="' + c + '" aria-label="' + COLOR_NAMES[c] + '" aria-pressed="' + (cfg.color === c) + '"></button>'; });
     h += '</div></div></div></div>';
-    h += '<div class="row" style="margin-top:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;">';
+    h += '<div class="row customizer-actions">';
     h += '<button class="btn ghost" data-act="randomize-avatar" style="display:inline-flex;align-items:center;gap:6px;">' + icon('dice') + ' Aleatório</button>';
     h += '<div class="row" style="gap:10px;"><button class="btn ghost" data-act="close-customizer">Cancelar</button><button class="btn primary" data-act="save-avatar">Guardar e equipar</button></div></div>';
     h += '</div></div>';
