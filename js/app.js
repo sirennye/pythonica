@@ -14,7 +14,8 @@
     [2200, 'Lenda Pythonica']
   ];
   var YES = ['Brilhante!', 'Exato!', 'Excelente raciocínio.', 'Acertaste em cheio!', 'Muito bem!'];
-  var NO = ['Ainda não.', 'Quase lá!', 'Cuidado com a armadilha.', 'Vamos ver porquê.'];
+  // Honest headlines for a wrong answer: never "almost" when it was simply wrong
+  var NO = ['Ainda não.', 'Desta vez não.', 'Não é essa.'];
   var MOTIVATIONS = [
     'Na dúvida, traça o programa numa tabela de variáveis!',
     'Um nível por dia e o mapa fica todo dourado.',
@@ -101,6 +102,7 @@
     confirmReset: false, showCustomizer: false, tempAvatar: null, customizerTab: 'base', lessonFor: null, bookOpen: null
   };
 
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var app = document.getElementById('app');
   var modalContainer = document.getElementById('modalContainer');
 
@@ -298,7 +300,7 @@
     } else {
       V.streak = 0;
       SFX.wrong();
-      if (val === 0) afterRender(function () { if (FX.isCelebrating()) return; FX.shake(); FX.flash('bad'); });
+      // A mistake is a learning moment: no screen shake or red flash, only the lost heart moves (see topBar)
     }
     addXP(val === 1 ? 10 + Math.min(10, 2 * Math.max(0, V.streak - 2)) : val > 0 ? 5 : 0);
 
@@ -616,7 +618,9 @@
     else h += '<button class="btn ghost" data-act="home" style="min-height:40px;padding:8px 16px;">' + icon('arrow_left') + ' ' + (r ? 'Sair' : 'Voltar') + '</button>';
     h += '<div class="row" style="align-items:center;">';
     if (r) {
-      h += '<span class="hearts' + (r.lostHeart && V.done ? ' lost' : '') + '" aria-label="' + plural(r.hearts, 'coração', 'corações') + '">' + GAME_ART.hearts(r.hearts, HEARTS, 20) + '</span>';
+      h += '<span class="hearts" role="img" aria-label="' + plural(r.hearts, 'coração', 'corações') + '">';
+      for (var hi = 0; hi < HEARTS; hi++) h += '<span class="heart' + (r.lostHeart && V.done && hi === r.hearts ? ' just-lost' : '') + '">' + GAME_ART.icon(hi < r.hearts ? 'heart' : 'heart_off', 20) + '</span>';
+      h += '</span>';
       if (r.type === 'level') h += '<span class="chip mono">' + Math.min(r.i + 1, Q_PER_LEVEL) + ' / ' + Q_PER_LEVEL + '</span>';
     } else {
       h += '<div class="mini-mascot"><div style="width:24px;height:24px;">' + PIXEL_ASSETS.renderPixelAvatar(S.avatar, 24) + '</div><span>' + esc(S.avatar.name) + '</span></div>';
@@ -636,6 +640,7 @@
     h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(r && r.type === 'level' ? WORLDS.level(r.lv).nome : c.nome) + '</span>';
     if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad-ink);border-color:rgba(239,68,68,0.2);">Revisão de erro</span>';
     if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
+    else if (r && r.type === 'boss' && !V.done && (!r.bossHint || r.hintOpen)) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (só 1 por luta)') + '</button>';
     h += '</div>';
     if (r && r.hintOpen && !V.done) {
       var cc = MISC.concept(q.concept);
@@ -666,7 +671,15 @@
     return h + '</div>';
   }
   function fbHead(ok, okTxt, badTxt) {
-    return '<div class="row" style="gap:10px;align-items:center;"><span class="fb-badge ' + (ok ? 'good' : 'bad') + '">' + (ok ? icon('check') + ' ' + okTxt : icon('cross') + ' ' + badTxt) + '</span><h3 style="margin:0;">' + GEN.pick(ok ? YES : NO) + '</h3></div>';
+    return '<div class="row" style="gap:10px;align-items:center;"><span class="fb-badge ' + (ok ? 'good' : 'bad') + '">' + (ok ? icon('check') + ' ' + okTxt : icon('cross') + ' ' + badTxt) + '</span><h3 style="margin:0;">' + GEN.pick(ok ? YES : NO) + '</h3></div>' + stakesLine();
+  }
+  // What the answer cost or won in a level or boss, said in words (the feedback is a live region)
+  function stakesLine() {
+    var r = V.run;
+    if (!r || !V.done) return '';
+    if (r.lostHeart) return '<p class="fb-stakes">' + GAME_ART.icon('heart_off', 16) + ' <span>−1 coração · ' + (r.hearts > 0 ? (r.hearts === 1 ? 'resta 1' : 'restam ' + r.hearts) : 'ficaste sem corações') + '</span></p>';
+    if (r.type === 'boss' && r.hit) return '<p class="fb-stakes hit"><span>' + esc(WORLDS.world(r.w).boss.nome) + ' perdeu 1 PV · ' + (r.hp > 0 ? 'restam ' + r.hp : 'derrotado!') + '</span></p>';
+    return '';
   }
   function renderQ() {
     var q = V.q, h = topBar() + '<div class="qcard card" style="margin-top:16px;">';
@@ -750,7 +763,7 @@
           var isOk = V.grade === 1, isPart = V.grade === 0.5;
           h += '<div class="fb ' + (isOk ? 'good' : isPart ? 'neutral' : 'bad') + '" role="status"><div class="row" style="gap:10px;align-items:center;">';
           h += '<span class="fb-badge ' + (isOk ? 'good' : 'bad') + '">' + (isOk ? icon('check') + ' Certo!' : isPart ? icon('lightning', 12) + ' Quase' : icon('cross') + ' A rever') + '</span>';
-          h += '<h3 style="margin:0;">' + (isOk ? 'Excelente! Registado como acerto.' : isPart ? 'Bom esforço! Conta como meio acerto.' : 'Sem problema! Fica guardado em Rever Erros.') + '</h3></div></div>' + nextBtn();
+          h += '<h3 style="margin:0;">' + (isOk ? 'Excelente! Registado como acerto.' : isPart ? 'Bom esforço! Conta como meio acerto.' : 'Sem problema! Fica guardado em Rever Erros.') + '</h3></div>' + stakesLine() + '</div>' + nextBtn();
         }
       }
     }
@@ -830,7 +843,8 @@
     if (s === 'bossintro') { var fb = app.querySelector('[data-act="fight"]'); if (fb) fb.focus({ preventScroll: true }); }
     var nb = document.getElementById('nextbtn');
     if (nb) { nb.focus({ preventScroll: true }); revealFeedback(nb); }
-    else if (s === 'q' && !V.done) { var a = document.getElementById('answer'); if (a && !a.readOnly) a.focus({ preventScroll: true }); }
+    // On touch screens, focusing the box would open the keyboard over the code: let the student tap it
+    else if (s === 'q' && !V.done && !TOUCH) { var a = document.getElementById('answer'); if (a && !a.readOnly) a.focus({ preventScroll: true }); }
     var fx = pendingFx; pendingFx = [];
     fx.forEach(function (fn) { fn(); });
   }
@@ -900,8 +914,13 @@
     }
     var picks = [];
     w.niveis.forEach(function (n) { n.picks.forEach(function (p) { if (p[0] !== 'papel') picks.push(p); }); });
-    var p = GEN.pick(picks);
-    return build(p[0], { concept: p[1], level: r.hp <= 3 ? 3 : GEN.pick([2, 3]) });
+    var p = GEN.pick(picks), lv = r.hp <= 3 ? 3 : GEN.pick([2, 3]);
+    // The opening blow of a fight is recognition (multiple choice or ordering), never a blank box
+    if (!r.asked++) {
+      var q0 = GEN.make(p[0], { kinds: GENTLE, legacy: true, avoid: { hashes: V.hashes }, concept: p[1], level: lv });
+      if (q0 && q0.concept === p[1]) { remember(q0); return q0; }
+    }
+    return build(p[0], { concept: p[1], level: lv });
   }
   function resetAnswer() { V.elim = []; V.confirmExit = false; V.done = false; V.pick = null; V.order = []; V.selfOpen = false; V.grade = null; V.draft = ''; V.answer = ''; V.res = null; }
   function nextQ() {
@@ -974,7 +993,7 @@
     if (!w || !bossUnlocked(w)) return;
     SFX.click();
     V.mode = 'boss'; V.streak = 0; V.sess = { n: 0, ok: 0 }; V.q = null; resetAnswer();
-    V.run = { type: 'boss', w: wid, hp: BOSS_HP, max: BOSS_HP, hearts: HEARTS, errors: 0, wrong: [], marks: [] };
+    V.run = { type: 'boss', w: wid, hp: BOSS_HP, max: BOSS_HP, hearts: HEARTS, errors: 0, wrong: [], marks: [], asked: 0, bossHint: false };
     if (w.boss.missao && !S.seen.logs) { S.seen.logs = 1; save(); }
     nextQ();
   }
@@ -1034,7 +1053,8 @@
   // A hint does something for this question: removes wrong options, places the first line, or starts the function
   function useHint() {
     var r = V.run, q = V.q;
-    r.hintOpen = true; r.hints++; r.hintMsg = '';
+    r.hintOpen = true; r.hintMsg = '';
+    if (r.type === 'boss') r.bossHint = true; else r.hints++;
     if (q.kind === 'mc') {
       var wrong = [];
       q.opts.forEach(function (o, i) { if (i !== q.ans) wrong.push(i); });
@@ -1046,7 +1066,24 @@
     } else if (q.kind === 'self' && q.sol && q.sol.length) {
       if (!V.draft || !V.draft.trim()) V.draft = q.sol[0] + '\n    ';
       r.hintMsg = 'Começa por esta linha: ' + q.sol[0];
+    } else if ((q.kind === 'input' || q.kind === 'fill') && typeof q.answer === 'string' && q.answer) {
+      var start = answerStart(q);
+      if (start.fill && !(V.answer || '').trim()) V.answer = start.fill;
+      r.hintMsg = start.msg;
     }
+  }
+  // The start of a typed answer: the first line of a multi-line output, the first part of a line,
+  // or, for a number, how many digits it has. Never the whole answer.
+  function answerStart(q) {
+    var a = q.answer, lines = a.split('\n');
+    if (q.kind === 'input' && lines.length > 1) return { fill: lines[0] + '\n', msg: 'Escrevi a primeira linha do resultado. Continua a partir daí.' };
+    if (/^-?\d+(\.\d+)?$/.test(a.trim())) return { fill: '', msg: 'A resposta é um número com ' + plural(a.trim().replace(/\D/g, '').length, 'algarismo', 'algarismos') + '.' };
+    var cut = Math.max(1, Math.min(a.length - 1, Math.ceil(a.length * 0.4)));
+    // End the given part on a code boundary (after "(", ",", "=" or a space), never mid-string
+    var edge = -1;
+    for (var i = cut - 1; i > 0; i--) if ('(,= '.indexOf(a[i]) >= 0) { edge = i; break; }
+    if (edge > 0) cut = edge + 1;
+    return { fill: a.slice(0, cut), msg: (q.kind === 'fill' ? 'Comecei a linha por ti' : 'Comecei a resposta por ti') + ': falta o resto.' };
   }
   function choose(i) {
     var q = V.q; if (V.done || q.kind !== 'mc' || (V.elim || []).indexOf(i) >= 0) return;
