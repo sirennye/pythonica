@@ -110,7 +110,8 @@
   function catOf(id) { return GEN.byId(id); }
   function worldColor(cat) { var w = WORLDS.worldOfCat(cat); return w ? w.cor : 'var(--mix)'; }
   function sig(q) { return q.prompt + '|' + (q.code || q.sol || []).join('\n') + '|' + (q.files ? JSON.stringify(q.files) : ''); }
-  function icon(n, s) { return PIXEL_ASSETS.renderPixelIcon(n, s || 16); }
+  // Interface glyphs are line icons; anything without one (hats, auras, rewards) stays pixel art
+  function icon(n, s) { return LINE_ICONS.has(n) ? LINE_ICONS.render(n, s || 16) : PIXEL_ASSETS.renderPixelIcon(n, s || 16); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   // Syntax Highlighter (One Dark)
@@ -163,7 +164,7 @@
     Object.keys(files).forEach(function (name) {
       var txt = files[name], lines = txt.split('\n');
       if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-      h += '<figure class="file-card"><figcaption>' + GAME_ART.icon('file', 16) + '<span class="mono">' + esc(name) + '</span><span class="muted">' + plural(lines.length, 'linha', 'linhas') + '</span></figcaption>';
+      h += '<figure class="file-card"><figcaption>' + icon('file', 16) + '<span class="mono">' + esc(name) + '</span><span class="muted">' + plural(lines.length, 'linha', 'linhas') + '</span></figcaption>';
       h += '<pre class="file-body">' + lines.map(function (l, i) { return '<span class="fl"><span class="fn">' + (i + 1) + '</span>' + esc(l) + (i < lines.length - 1 || /\n$/.test(txt) ? '<span class="nl" title="mudança de linha (\\n)">↵</span>' : '') + '</span>'; }).join('') + '</pre></figure>';
     });
     return h + '</div>';
@@ -396,7 +397,7 @@
     h += outRow('train', icon('lightning', 20), 'Treino livre', 'Escolhe um tema e treina sem corações.');
     h += outRow('mix', icon('dice', 20), 'Treino rápido', 'Perguntas de todos os temas, umas atrás das outras.');
     h += outRow('erros', icon('target', 20), 'Rever erros', S.errs.length ? plural(S.errs.length, 'pergunta guardada', 'perguntas guardadas') + '. Cada acerto tira uma da lista.' : 'Sem erros pendentes. Os que falhares ficam aqui.', !S.errs.length);
-    h += outRow('book', GAME_ART.icon('book', 20), 'Livro de Feitiços', Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lições lidas.');
+    h += outRow('book', icon('book', 20), 'Livro de Feitiços', Object.keys(S.seen).length + ' de ' + LESSONS.ids().length + ' lições lidas.');
     h += outRow('progress', icon('medal', 20), 'Progresso', S.total ? S.total + ' respostas · ' + Math.round(S.right / S.total * 100) + '% certas.' : 'A tua mestria em cada conceito.');
     h += '</div></section>';
 
@@ -457,7 +458,7 @@
     var l = LESSONS.get(id), c = MISC.concept(id);
     if (!l) return c ? '<div class="lesson"><h3>' + esc(c.label) + '</h3><p>' + esc(c.tip) + '</p></div>' : '';
     var h = '<article class="lesson">';
-    h += '<h3>' + GAME_ART.icon('book', 18) + ' ' + esc(l.titulo) + '</h3>';
+    h += '<h3>' + icon('book', 18) + ' ' + esc(l.titulo) + '</h3>';
     h += '<p>' + esc(l.ideia) + '</p>';
     h += codeHTML(l.codigo);
     if (l.saida) h += '<div class="lesson-out"><span class="lbl">No ecrã</span><pre class="mono">' + esc(l.saida) + '</pre></div>';
@@ -639,13 +640,13 @@
     h += '<div class="qhead"><span class="pill" style="--c:' + worldColor(q.cat) + '">' + (w ? esc(w.nome) : 'Mix') + '</span>';
     h += '<span class="muted" style="font-weight:700;font-size:14.5px;">' + esc(r && r.type === 'level' ? WORLDS.level(r.lv).nome : c.nome) + '</span>';
     if (V.mode === 'erros') h += '<span class="chip" style="font-size:12px;background:var(--badbg);color:var(--bad-ink);border-color:rgba(239,68,68,0.2);">Revisão de erro</span>';
-    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
-    else if (r && r.type === 'boss' && !V.done && (!r.bossHint || r.hintOpen)) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + GAME_ART.icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (só 1 por luta)') + '</button>';
+    if (r && r.type === 'level' && !V.done) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (custa 1 ' + GAME_ART.icon('star', 12) + ' no fim)') + '</button>';
+    else if (r && r.type === 'boss' && !V.done && (!r.bossHint || r.hintOpen)) h += '<button class="btn ghost hint-btn" data-act="hint"' + (r.hintOpen ? ' aria-disabled="true"' : '') + '>' + icon('bulb', 16) + (r.hintOpen ? ' Pista usada' : ' Pista (só 1 por luta)') + '</button>';
     h += '</div>';
     if (r && r.hintOpen && !V.done) {
       var cc = MISC.concept(q.concept);
       var said = r.hintMsg ? '<b>' + esc(r.hintMsg) + '</b> ' : '';
-      if (cc || said) h += '<div class="hint-box">' + GAME_ART.icon('bulb', 16) + ' <span>' + said + (cc ? esc(cc.tip) : '') + '</span></div>';
+      if (cc || said) h += '<div class="hint-box">' + icon('bulb', 16) + ' <span>' + said + (cc ? esc(cc.tip) : '') + '</span></div>';
     }
     return h;
   }
@@ -667,7 +668,7 @@
   }
   function whyBox(q, ok) {
     var h = '<div class="fb-why-box"><div class="fb-why-title">' + icon('info') + ' Explicação:</div><p style="line-height:1.6;margin:0;">' + esc(q.why) + '</p>';
-    if (!ok && LESSONS.has(q.concept)) h += '<button class="linkbtn lesson-link" data-act="lesson" data-id="' + q.concept + '">' + GAME_ART.icon('book', 14) + ' Rever a lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
+    if (!ok && LESSONS.has(q.concept)) h += '<button class="linkbtn lesson-link" data-act="lesson" data-id="' + q.concept + '">' + icon('book', 14) + ' Rever a lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
     return h + '</div>';
   }
   function fbHead(ok, okTxt, badTxt) {
@@ -853,7 +854,7 @@
     if (ans !== null && ans !== undefined) h += '<div class="rev-pair">' + mineHTML + '<div><div class="lbl">Resposta certa</div><div class="mono good rev-ans">' + esc(ans) + '</div></div></div>';
     if (q.kind === 'order' || q.kind === 'self') h += (mineHTML ? '<div class="rev-pair">' + mineHTML + '</div>' : '') + '<div><div class="lbl">Solução</div>' + codeHTML(q.sol) + '</div>';
     if (!sharedWhy) h += '<p class="muted" style="line-height:1.5;">' + esc(q.why) + '</p>';
-    if (LESSONS.has(q.concept)) h += '<button class="linkbtn" data-act="lesson" data-id="' + q.concept + '">' + GAME_ART.icon('book', 14) + ' Lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
+    if (LESSONS.has(q.concept)) h += '<button class="linkbtn" data-act="lesson" data-id="' + q.concept + '">' + icon('book', 14) + ' Lição: ' + esc(LESSONS.get(q.concept).titulo) + '</button>';
     return h + '</div>';
   }
 
@@ -863,6 +864,7 @@
     app.innerHTML = s === 'home' ? renderHome() : s === 'lesson' ? renderLesson() : s === 'book' ? renderBook() : s === 'train' ? renderTrain() :
       s === 'progress' ? renderProgress() : s === 'end' ? renderEnd() : s === 'bossintro' ? renderBossIntro() : renderQ();
     updateNavAvatar();
+    setScene();
     if (s === 'home') Array.prototype.forEach.call(app.querySelectorAll('.trail'), function (t) {
       var here = t.querySelector('.node.open') || t.querySelector('li.done:last-of-type .node');
       if (here && t.scrollWidth > t.clientWidth) t.scrollLeft = here.parentNode.offsetLeft - (t.clientWidth - here.parentNode.offsetWidth) / 2;
@@ -884,6 +886,19 @@
     var by = Math.min(fr.top - 16, nr.bottom - vh + 24);
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: by, behavior: still ? 'auto' : 'smooth' });
+  }
+  // The backdrop takes the colour of the world the student is in (or heading to, on the map)
+  function sceneWorld() {
+    var s = V.screen, r = V.run;
+    if (r) return WORLDS.world(r.type === 'level' ? WORLDS.level(r.lv).world : r.w);
+    if (s === 'lesson' && V.lessonFor) return WORLDS.world(WORLDS.level(V.lessonFor).world);
+    if (s === 'bossintro' && V.bossFor) return WORLDS.world(V.bossFor);
+    if (s === 'home') { var st = nextStep(); return st ? st.w : WORLDS.LIST[WORLDS.LIST.length - 1]; }
+    return null;
+  }
+  function setScene() {
+    var w = sceneWorld();
+    document.documentElement.style.setProperty('--scene', w ? w.cor : 'var(--primary)');
   }
   function show(screen) {
     V.screen = screen; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
